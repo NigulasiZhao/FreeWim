@@ -3,6 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 export default defineConfig({
   plugins: [svelte()],
+  base: '/views/overtime_leave_query/',
   build: {
     outDir: '../FreeWim/FreeWim/wwwroot/views/overtime_leave_query',
     emptyOutDir: true
