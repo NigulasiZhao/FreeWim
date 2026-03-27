@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FreeWim Mobile</title>
+    <script src="/lib/alpine/alpine.min.js" defer></script>
+    <script src="/lib/echarts/echarts.min.js"></script>
+    <link rel="stylesheet" href="/lib/fontawesome/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-dark: #4F46E5;
+            --secondary: #8B5CF6;
+            --accent: #EC4899;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --bg: #F8FAFC;
+            --surface: #FFFFFF;
+            --text-primary: #0F172A;
+            --text-secondary: #64748B;
+            --text-muted: #94A3B8;
+            --border: #E2E8F0;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 10px 24px rgba(0,0,0,0.12);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --tab-height: 64px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── App Shell ─────────────────────────────────────────── */
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        /* ── Status Bar Spacer ────────────────────────────────── */
+        .status-bar {
+            height: env(safe-area-inset-top, 0px);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        /* ── Header ───────────────────────────────────────────── */
+        .header {
+            background: var(--surface);
+            padding: 12px 20px 8px;
+            flex-shrink: 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-date {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .header-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        /* ── Page Content ─────────────────────────────────────── */
+        .page {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: calc(var(--tab-height) + var(--safe-bottom) + 8px);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .page::-webkit-scrollbar { display: none; }
+
+        /* ── Tab Bar ─────────────────────────────────────────── */
+        .tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            padding-bottom: var(--safe-bottom);
+            z-index: 100;
+            box-shadow: 0 -2px 12px rgba(0,0,0,0.04);
+        }
+
+        .tab-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 0;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.2s;
+            border: none;
+            background: none;
+            font-family: inherit;
+        }
+
+        .tab-item:active { opacity: 0.7; }
+
+        .tab-item.active {
+            color: var(--primary);
+        }
+
+        .tab-item i {
+            font-size: 22px;
+            transition: transform 0.2s;
+        }
+
+        .tab-item.active i {
+            transform: scale(1.1);
+        }
+
+        .tab-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        /* ── Cards ────────────────────────────────────────────── */
+        .card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+        }
+
+        /* ── Section ──────────────────────────────────────────── */
+        .section {
+            padding: 12px 16px;
+        }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 10px;
+        }
+
+        /* ── Stat Cards Grid ─────────────────────────────────── */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 0 16px 12px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: 14px 14px 0 0;
+        }
+
+        .stat-card.blue::before { background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+        .stat-card.green::before { background: linear-gradient(90deg, #10B981, #34D399); }
+        .stat-card.purple::before { background: linear-gradient(90deg, #8B5CF6, #A78BFA); }
+        .stat-card.orange::before { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .stat-icon.blue { background: rgba(99,102,241,0.1); color: var(--primary); }
+        .stat-icon.green { background: rgba(16,185,129,0.1); color: var(--success); }
+        .stat-icon.purple { background: rgba(139,92,246,0.1); color: #8B5CF6; }
+        .stat-icon.orange { background: rgba(245,158,11,0.1); color: var(--warning); }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.03em;
+            line-height: 1;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .stat-trend {
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .stat-trend.up { color: var(--success); }
+        .stat-trend.down { color: var(--danger); }
+
+        /* ── Today Timeline ──────────────────────────────────── */
+        .timeline-card {
+            background: var(--surface);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            margin: 0 16px 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .timeline-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .timeline-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .timeline-date-badge {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary);
+            background: rgba(99,102,241,0.08);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .timeline-body {
+            padding: 16px;
+        }
+
+        .clock-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .clock-row:last-child { margin-bottom: 0; }
+
+        .clock-icon-wrap {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .clock-icon-wrap.in { background: rgba(16,185,129,0.1); color: var(--success); }
+        .clock-icon-wrap.out { background: rgba(99,102,241,0.1); color: var(--primary); }
+        .clock-icon-wrap.over { background: rgba(245,158,11,0.1); color: var(--warning); }
+
+        .clock-info { flex: 1; }
+
+        .clock-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .clock-time {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        .clock-duration {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .clock-status {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .clock-status.normal { background: rgba(16,185,129,0.1); color: var(--success); }
+        .clock-status.late { background: rgba(239,68,68,0.1); color: var(--danger); }
+        .clock-status.early { background: rgba(245,158,11,0.1); color: var(--warning); }
+
+        /* ── Mini Chart ──────────────────────────────────────── */
+        .mini-chart-card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            margin: 0 16px 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .mini-chart-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        #miniChart { height: 120px; }
+
+        /* ── Overtime List ──────────────────────────────────── */
+        .ot-list { padding: 0 16px 12px; }
+
+        .ot-item {
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .ot-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .ot-date {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .ot-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .ot-badge.pending { background: rgba(245,158,11,0.1); color: var(--warning); }
+        .ot-badge.approved { background: rgba(16,185,129,0.1); color: var(--success); }
+        .ot-badge.rejected { background: rgba(239,68,68,0.1); color: var(--danger); }
+
+        .ot-info {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .ot-info span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .ot-info i { font-size: 12px; color: var(--text-muted); }
+
+        /* ── Rank List ─────────────────────────────────────── */
+        .rank-list { padding: 0 16px 12px; }
+
+        .rank-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .rank-item:active { opacity: 0.8; }
+
+        .rank-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            flex-shrink: 0;
+            background: #E2E8F0;
+            color: var(--text-secondary);
+        }
+
+        .rank-num.top1 { background: linear-gradient(135deg, #FFD700, #FFA500); color: white; box-shadow: 0 2px 8px rgba(255,215,0,0.4); }
+        .rank-num.top2 { background: linear-gradient(135deg, #C0C0C0, #A8A8A8); color: white; }
+        .rank-num.top3 { background: linear-gradient(135deg, #CD7F32, #B8860B); color: white; }
+
+        .rank-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .rank-info { flex: 1; min-width: 0; }
+
+        .rank-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .rank-dept {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        .rank-hours {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .rank-hours-value {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .rank-hours-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* ── Attendance List ───────────────────────────────── */
+        .attend-list { padding: 0 16px 12px; }
+
+        .attend-item {
+            background: var(--surface);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 8px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .attend-item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .attend-date {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .attend-hours {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .attend-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .attend-row:last-child { margin-bottom: 0; }
+
+        .attend-row span:last-child {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ── Loading ───────────────────────────────────────── */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: var(--text-muted);
+            gap: 12px;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid rgba(99,102,241,0.15);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ── Empty ──────────────────────────────────────────── */
+        .empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .empty i { font-size: 40px; margin-bottom: 10px; display: block; opacity: 0.4; }
+
+        /* ── Pull indicator ────────────────────────────────── */
+        .pull-hint {
+            text-align: center;
+            padding: 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        /* ── Refresh Button ─────────────────────────────────── */
+        .refresh-btn {
+            position: fixed;
+            top: calc(12px + env(safe-area-inset-top, 0px));
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            z-index: 50;
+            transition: all 0.2s;
+        }
+
+        .refresh-btn:active { transform: scale(0.92); }
+        .refresh-btn.loading i { animation: spin 0.8s linear infinite; }
+
+        /* ── Detail Sheet ──────────────────────────────────── */
+        .sheet-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 200;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .sheet-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .detail-sheet {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--surface);
+            border-radius: 20px 20px 0 0;
+            z-index: 201;
+            max-height: 85vh;
+            overflow-y: auto;
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+            padding-bottom: calc(var(--safe-bottom) + 20px);
+        }
+
+        .detail-sheet.active {
+            transform: translateY(0);
+        }
+
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--border);
+            margin: 12px auto 0;
+        }
+
+        .sheet-header {
+            padding: 16px 20px 12px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sheet-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .sheet-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg);
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .sheet-body {
+            padding: 16px 20px;
+        }
+
+        .sheet-stat-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .sheet-stat {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        .sheet-stat-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 4px;
+        }
+
+        .sheet-stat-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        /* ── Page-specific ───────────────────────────────────── */
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+
+<body>
+<div class="app" x-data="mobileApp()" x-init="init()" x-cloak>
+
+    <!-- Status Bar -->
+    <div class="status-bar"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-top">
+            <div>
+                <div class="header-date" x-text="formatDate(today)"></div>
+                <h1 class="header-title">FreeWim</h1>
+            </div>
+            <div class="header-avatar">U</div>
+        </div>
+    </header>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar">
+        <button class="tab-item" :class="{active: tab === 'home'}" @click="tab = 'home'">
+            <i class="fas fa-home"></i>
+            <span class="tab-label">首页</span>
+        </button>
+        <button class="tab-item" :class="{active: tab === 'hours'}" @click="tab = 'hours'">
+            <i class="fas fa-chart-bar"></i>
+            <span class="tab-label">工时</span>
+        </button>
+        <button class="tab-item" :class="{active: tab === 'overtime'}" @click="tab = 'overtime'">
+            <i class="fas fa-clock"></i>
+            <span class="tab-label">加班</span>
+        </button>
+        <button class="tab-item" :class="{active: tab === 'me'}" @click="tab = 'me'">
+            <i class="fas fa-user"></i>
+            <span class="tab-label">我的</span>
+        </button>
+    </nav>
+
+    <!-- Refresh Button -->
+    <button class="refresh-btn" :class="{loading: loading}" @click="refresh()" aria-label="刷新">
+        <i class="fas fa-sync-alt"></i>
+    </button>
+
+    <!-- ─── HOME PAGE ──────────────────────────────────────────────── -->
+    <div class="page" x-show="tab === 'home'" x-transition:enter="fade-enter" x-transition:enter-start="fade-enter-start" x-transition:enter-end="fade-enter-end">
+
+        <!-- Loading -->
+        <div class="loading" x-show="loading && !boardData">
+            <div class="spinner"></div>
+            <span>加载中...</span>
+        </div>
+
+        <template x-if="!loading || boardData">
+            <div>
+                <!-- Stats Grid -->
+                <div class="stat-grid">
+                    <div class="stat-card blue">
+                        <div class="stat-icon blue"><i class="fas fa-clock"></i></div>
+                        <div class="stat-value" x-text="boardData?.header?.thismonth ? Number(boardData.header.thismonth).toFixed(1) : '--'"></div>
+                        <div class="stat-label">本月累计工时</div>
+                        <div class="stat-trend" :class="getTrend(boardData?.header?.thisvslastpercent) >= 0 ? 'up' : 'down'">
+                            <i class="fas" :class="getTrend(boardData?.header?.thisvslastpercent) >= 0 ? 'fa-arrow-up' : 'fa-arrow-down'"></i>
+                            <span x-text="boardData?.header?.thisvslastpercent ? Math.abs(boardData.header.thisvslastpercent).toFixed(1) + '%' : '--'"></span>
+                            <span style="color:var(--text-muted);font-weight:400">较上月</span>
+                        </div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-icon green"><i class="fas fa-calendar-check"></i></div>
+                        <div class="stat-value" x-text="boardData?.avgWorkHours?.thismonth ? Number(boardData.avgWorkHours.thismonth).toFixed(1) : '--'"></div>
+                        <div class="stat-label">日均工时</div>
+                        <div class="stat-trend" :class="(boardData?.avgWorkHours?.thismonth - boardData?.avgWorkHours?.lastmonth) >= 0 ? 'up' : 'down'">
+                            <i class="fas" :class="(boardData?.avgWorkHours?.thismonth - boardData?.avgWorkHours?.lastmonth) >= 0 ? 'fa-arrow-up' : 'fa-arrow-down'"></i>
+                            <span x-text="boardData?.avgWorkHours?.thismonth ? Math.abs(boardData.avgWorkHours.thismonth - (boardData.avgWorkHours.lastmonth || 0)).toFixed(2) : '--'"></span>
+                        </div>
+                    </div>
+                    <div class="stat-card purple">
+                        <div class="stat-icon purple"><i class="fas fa-history"></i></div>
+                        <div class="stat-value" x-text="boardData?.header?.lastmonth ? Number(boardData.header.lastmonth).toFixed(1) : '--'"></div>
+                        <div class="stat-label">上月累计工时</div>
+                    </div>
+                    <div class="stat-card orange">
+                        <div class="stat-icon orange"><i class="fas fa-percentage"></i></div>
+                        <div class="stat-value" x-text="boardData?.avgOverTime?.thismonth ? Number(boardData.avgOverTime.thismonth).toFixed(1) : '--'"></div>
+                        <div class="stat-label">本月加班率(%)</div>
+                    </div>
+                </div>
+
+                <!-- Today Clock Timeline -->
+                <div class="section">
+                    <div class="section-title">今日打卡</div>
+                </div>
+                <div class="timeline-card">
+                    <div class="timeline-body">
+                        <template x-if="todayClock">
+                            <div>
+                                <div class="clock-row">
+                                    <div class="clock-icon-wrap in">
+                                        <i class="fas fa-sign-in-alt"></i>
+                                    </div>
+                                    <div class="clock-info">
+                                        <div class="clock-label">上班打卡</div>
+                                        <div class="clock-time" x-text="todayClock.checkIn || '--:--'"></div>
+                                        <div class="clock-duration" x-text="getWorkDuration()"></div>
+                                    </div>
+                                    <span class="clock-status" :class="getClockStatus('in')" x-text="getClockStatusText('in')"></span>
+                                </div>
+                                <div class="clock-row">
+                                    <div class="clock-icon-wrap out">
+                                        <i class="fas fa-sign-out-alt"></i>
+                                    </div>
+                                    <div class="clock-info">
+                                        <div class="clock-label">下班打卡</div>
+                                        <div class="clock-time" x-text="todayClock.checkOut || '--:--'"></div>
+                                    </div>
+                                    <span class="clock-status" :class="getClockStatus('out')" x-text="getClockStatusText('out')"></span>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="!todayClock">
+                            <div class="empty">
+                                <i class="fas fa-calendar-times"></i>
+                                <div>暂无今日打卡数据</div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Mini Trend Chart -->
+                <div class="section">
+                    <div class="section-title">本月工时趋势</div>
+                </div>
+                <div class="mini-chart-card">
+                    <div id="miniChart"></div>
+                </div>
+
+                <!-- Recent Attendance -->
+                <div class="section">
+                    <div class="section-title">近期考勤</div>
+                </div>
+                <div class="attend-list">
+                    <template x-if="recentAttend && recentAttend.length > 0">
+                        <template x-for="item in recentAttend.slice(0, 7)" :key="item.date">
+                            <div class="attend-item" @click="showAttendDetail(item)">
+                                <div class="attend-item-header">
+                                    <span class="attend-date" x-text="item.date"></span>
+                                    <span class="attend-hours" x-text="(item.workHours || 0).toFixed(1) + 'h'"></span>
+                                </div>
+                                <div class="attend-row">
+                                    <span><i class="fas fa-sign-in-alt"></i> 上班</span>
+                                    <span x-text="item.checkIn || '--:--'"></span>
+                                </div>
+                                <div class="attend-row">
+                                    <span><i class="fas fa-sign-out-alt"></i> 下班</span>
+                                    <span x-text="item.checkOut || '--:--'"></span>
+                                </div>
+                            </div>
+                        </template>
+                    </template>
+                    <template x-if="!recentAttend || recentAttend.length === 0">
+                        <div class="empty"><i class="fas fa-calendar"></i><div>暂无数据</div></div>
+                    </template>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- ─── HOURS PAGE ──────────────────────────────────────────────── -->
+    <div class="page" x-show="tab === 'hours'" x-transition:enter="fade-enter" x-transition:enter-start="fade-enter-start" x-transition:enter-end="fade-enter-end">
+        <div class="loading" x-show="loading && !rankData">
+            <div class="spinner"></div>
+            <span>加载中...</span>
+        </div>
+
+        <!-- Filter -->
+        <div class="section">
+            <div class="section-title">工时排行榜</div>
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-card blue" style="grid-column: span 2;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="stat-icon blue"><i class="fas fa-trophy"></i></div>
+                    <div>
+                        <div class="stat-value" x-text="rankData?.length > 0 ? Number(rankData[0].workHours).toFixed(1) + 'h' : '--'"></div>
+                        <div class="stat-label">本周最高</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rank List -->
+        <div class="rank-list">
+            <template x-if="rankData && rankData.length > 0">
+                <template x-for="(item, idx) in rankData.slice(0, 20)" :key="item.userId || idx">
+                    <div class="rank-item" @click="showUserDetail(item)">
+                        <div class="rank-num" :class="'top' + (idx + 1)" x-text="idx + 1"></div>
+                        <div class="rank-avatar" x-text="(item.userName || 'U')[0]"></div>
+                        <div class="rank-info">
+                            <div class="rank-name" x-text="item.userName || '未知'"></div>
+                            <div class="rank-dept" x-text="item.deptName || item.orgName || ''"></div>
+                        </div>
+                        <div class="rank-hours">
+                            <div class="rank-hours-value" x-text="Number(item.workHours || 0).toFixed(1) + 'h'"></div>
+                            <div class="rank-hours-label">工时</div>
+                        </div>
+                    </div>
+                </template>
+            </template>
+            <template x-if="!rankData || rankData.length === 0">
+                <div class="empty"><i class="fas fa-list"></i><div>暂无排行数据</div></div>
+            </template>
+        </div>
+    </div>
+
+    <!-- ─── OVERTIME PAGE ───────────────────────────────────────────── -->
+    <div class="page" x-show="tab === 'overtime'" x-transition:enter="fade-enter" x-transition:enter-start="fade-enter-start" x-transition:enter-end="fade-enter-end">
+        <div class="loading" x-show="loading && !otData">
+            <div class="spinner"></div>
+            <span>加载中...</span>
+        </div>
+
+        <div class="section">
+            <div class="section-title">加班申请记录</div>
+        </div>
+
+        <!-- Overtime List -->
+        <div class="ot-list">
+            <template x-if="otData && otData.length > 0">
+                <template x-for="item in otData.slice(0, 20)" :key="item.orderid || Math.random()">
+                    <div class="ot-item" @click="showOtDetail(item)">
+                        <div class="ot-item-header">
+                            <span class="ot-date" x-text="item.plan_start_time ? item.plan_start_time.split('T')[0] : item.date || '--'"></span>
+                            <span class="ot-badge" :class="getOtStatusClass(item)" x-text="getOtStatusText(item)"></span>
+                        </div>
+                        <div class="ot-info">
+                            <span><i class="fas fa-clock"></i> <span x-text="item.plan_work_overtime_hour ? item.plan_work_overtime_hour + 'h' : '--'"></span></span>
+                            <span><i class="fas fa-building"></i> <span x-text="item.org_id$$text || '-'"></span></span>
+                        </div>
+                        <div class="ot-info" style="margin-top:4px;">
+                            <span><i class="fas fa-user"></i> <span x-text="item.approval_user_id$$text || '-'"></span></span>
+                        </div>
+                    </div>
+                </template>
+            </template>
+            <template x-if="!otData || otData.length === 0">
+                <div class="empty"><i class="fas fa-clock"></i><div>暂无加班记录</div></div>
+            </template>
+        </div>
+    </div>
+
+    <!-- ─── ME PAGE ───────────────────────────────────────────────── -->
+    <div class="page" x-show="tab === 'me'" x-transition:enter="fade-enter" x-transition:enter-start="fade-enter-start" x-transition:enter-end="fade-enter-end">
+        <!-- Profile Card -->
+        <div class="section">
+            <div class="section-title">个人信息</div>
+        </div>
+        <div class="card" style="margin: 0 16px 12px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+                <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;color:white;font-size:22px;font-weight:800;">U</div>
+                <div>
+                    <div style="font-size:18px;font-weight:700;margin-bottom:4px;">Marcus Chen</div>
+                    <div style="font-size:12px;color:var(--text-secondary);">HR Administrator</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="section">
+            <div class="section-title">本月汇总</div>
+        </div>
+        <div class="stat-grid">
+            <div class="stat-card blue">
+                <div class="stat-icon blue"><i class="fas fa-clock"></i></div>
+                <div class="stat-value" x-text="boardData?.header?.thismonth ? Number(boardData.header.thismonth).toFixed(0) : '--'"></div>
+                <div class="stat-label">总工时(h)</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon green"><i class="fas fa-calendar-check"></i></div>
+                <div class="stat-value" x-text="boardData?.avgOverTime?.thismonth ? Number(boardData.avgOverTime.thismonth).toFixed(0) : '--'"></div>
+                <div class="stat-label">加班率(%)</div>
+            </div>
+        </div>
+
+        <!-- Abnormal Summary -->
+        <div class="section">
+            <div class="section-title">考勤异常</div>
+        </div>
+        <div class="card" style="margin: 0 16px;">
+            <template x-if="abnormalData && abnormalData.length > 0">
+                <template x-for="item in abnormalData.slice(0, 5)" :key="item.date || Math.random()">
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);" :style="abnormalData.indexOf(item) === abnormalData.length - 1 ? 'border-bottom:none' : ''">
+                        <div>
+                            <div style="font-size:13px;font-weight:600;" x-text="item.date"></div>
+                            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" x-text="item.type || '异常'"></div>
+                        </div>
+                        <span style="font-size:12px;font-weight:600;color:var(--danger);" x-text="item.count || 0 + '次'"></span>
+                    </div>
+                </template>
+            </template>
+            <template x-if="!abnormalData || abnormalData.length === 0">
+                <div class="empty" style="padding:20px;"><i class="fas fa-check-circle" style="color:var(--success);"></i><div>暂无异常记录</div></div>
+            </template>
+        </div>
+    </div>
+
+    <!-- ─── DETAIL SHEET ──────────────────────────────────────────── -->
+    <div class="sheet-overlay" :class="{active: sheet}" @click="sheet = null"></div>
+    <div class="detail-sheet" :class="{active: sheet}">
+        <div class="sheet-handle"></div>
+        <div class="sheet-header">
+            <span class="sheet-title" x-text="sheet?.title || ''"></span>
+            <button class="sheet-close" @click="sheet = null"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="sheet-body" x-html="sheet?.content || ''"></div>
+    </div>
+</div>
+
+<script>
+function mobileApp() {
+    return {
+        tab: 'home',
+        loading: false,
+        today: new Date(),
+
+        // Data
+        boardData: null,
+        rankData: null,
+        otData: null,
+        abnormalData: null,
+        todayClock: null,
+        recentAttend: [],
+
+        async init() {
+            this.loadToday();
+            await this.refresh();
+        },
+
+        async refresh() {
+            this.loading = true;
+            try {
+                await Promise.all([
+                    this.loadBoard(),
+                    this.loadRank(),
+                    this.loadOt(),
+                    this.loadAbnormal(),
+                ]);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async loadBoard() {
+            try {
+                const resp = await fetch('/api/AttendanceRecord/GetBoardData');
+                const data = await resp.json();
+                this.boardData = data;
+
+                // Parse today clock
+                const todayStr = this.formatDateISO(new Date());
+                const records = data.punchHeatmap || [];
+                const todayRec = records.find(r => r[0] && r[0].startsWith(todayStr));
+                if (todayRec) {
+                    this.todayClock = { workHours: todayRec[1], date: todayStr };
+                } else {
+                    // use last record
+                    if (records.length > 0) {
+                        const last = records[records.length - 1];
+                        this.todayClock = { workHours: last[1], date: last[0] };
+                    }
+                }
+
+                // Build recent attendance from heatmap
+                this.recentAttend = (records || []).slice(-14).map(r => ({
+                    date: r[0],
+                    workHours: r[1],
+                    checkIn: null,
+                    checkOut: null,
+                })).reverse();
+
+                // Init chart
+                this.$nextTick(() => this.initMiniChart(data.monthTrend));
+
+            } catch (e) {
+                console.error('board load error', e);
+            }
+        },
+
+        async loadRank() {
+            try {
+                const now = new Date();
+                const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+                const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
+
+                const resp = await fetch('/api/AttendanceRecord/RankingOfWorkingHours', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        startTime: monthStart,
+                        endTime: monthEnd,
+                        page: 1,
+                        rows: 20,
+                    }),
+                });
+                const json = await resp.json();
+                this.rankData = json.rows || json.data || [];
+
+            } catch (e) {
+                console.error('rank load error', e);
+            }
+        },
+
+        async loadOt() {
+            try {
+                const now = new Date();
+                const thirtyDaysAgo = new Date(now);
+                thirtyDaysAgo.setDate(now.getDate() - 30);
+
+                const resp = await fetch('/api/Overtime/QueryOvertimePlan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        index: 1,
+                        size: 20,
+                        startDate: thirtyDaysAgo,
+                        endDate: now,
+                    }),
+                });
+                const json = await resp.json();
+                this.otData = json.Response?.rows || [];
+
+            } catch (e) {
+                console.error('ot load error', e);
+            }
+        },
+
+        async loadAbnormal() {
+            try {
+                const now = new Date();
+                const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+
+                const resp = await fetch('/api/AttendanceRecord/AttendanceAbnormalSummary', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        startTime: monthStart,
+                        endTime: now.toISOString().split('T')[0],
+                        page: 1,
+                        rows: 20,
+                    }),
+                });
+                const json = await resp.json();
+                this.abnormalData = json.rows || json.data || [];
+
+            } catch (e) {
+                console.error('abnormal load error', e);
+            }
+        },
+
+        initMiniChart(monthTrend) {
+            const el = document.getElementById('miniChart');
+            if (!el || !monthTrend) return;
+
+            const chart = echarts.init(el);
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: (p) => `${p[0].axisValue}<br/><b>${p[0].value}h</b>`,
+                },
+                grid: { left: 12, right: 12, top: 8, bottom: 24, containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: monthTrend.labels || [],
+                    axisLine: { show: false },
+                    axisTick: { show: false },
+                    axisLabel: { fontSize: 10, color: '#94A3B8', formatter: (v) => v ? v.split('-')[1] || v : '' },
+                },
+                yAxis: {
+                    type: 'value',
+                    show: false,
+                    min: 0,
+                },
+                series: [{
+                    type: 'bar',
+                    data: monthTrend.thisMonth || [],
+                    itemStyle: {
+                        borderRadius: [4, 4, 0, 0],
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#6366F1' },
+                            { offset: 1, color: '#8B5CF6' },
+                        ]),
+                    },
+                    barMaxWidth: 20,
+                }],
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        },
+
+        // ─── Helpers ───────────────────────────────────────────────────
+
+        formatDate(d) {
+            return d.toLocaleDateString('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' });
+        },
+
+        formatDateISO(d) {
+            return d.toISOString().split('T')[0];
+        },
+
+        getTrend(val) {
+            return (val || 0) >= 0 ? 1 : -1;
+        },
+
+        getWorkDuration() {
+            if (!this.todayClock?.checkIn) return '';
+            const now = new Date();
+            const today = this.formatDateISO(now);
+            if (this.todayClock.date !== today) return '已结束';
+            const elapsed = (now - now.setHours(9, 0, 0)) / 3600000;
+            return `已工作 ${elapsed.toFixed(1)}h`;
+        },
+
+        getClockStatus(type) {
+            if (type === 'in') {
+                const t = this.todayClock?.checkIn;
+                if (!t) return 'late';
+                const [h, m] = t.split(':').map(Number);
+                if (h > 9 || (h === 9 && m > 0)) return 'late';
+                if (h < 9) return 'early';
+                return 'normal';
+            }
+            return 'normal';
+        },
+
+        getClockStatusText(type) {
+            const s = this.getClockStatus(type);
+            if (s === 'late') return '迟到';
+            if (s === 'early') return '早到';
+            return '正常';
+        },
+
+        getOtStatusClass(item) {
+            if (item.is_pass === '1' || item.plan_is_pass === '1') return 'approved';
+            if (item.is_pass === '0' || item.plan_is_pass === '0') return 'rejected';
+            return 'pending';
+        },
+
+        getOtStatusText(item) {
+            if (item.is_pass === '1' || item.plan_is_pass === '1') return '已通过';
+            if (item.is_pass === '0' || item.plan_is_pass === '0') return '已拒绝';
+            return '审批中';
+        },
+
+        showAttendDetail(item) {
+            this.sheet = {
+                title: item.date,
+                content: `
+                    <div class="sheet-stat-row">
+                        <div class="sheet-stat">
+                            <div class="sheet-stat-label">工时</div>
+                            <div class="sheet-stat-value">${(item.workHours || 0).toFixed(1)}h</div>
+                        </div>
+                        <div class="sheet-stat">
+                            <div class="sheet-stat-label">打卡时长</div>
+                            <div class="sheet-stat-value">${((item.workHours || 0) - 8).toFixed(1)}h</div>
+                        </div>
+                    </div>
+                    <div style="font-size:13px;color:var(--text-secondary);line-height:1.6;">
+                        <div style="margin-bottom:8px;"><i class="fas fa-sign-in-alt" style="width:16px;color:var(--text-muted);"></i> 上班打卡：<b>${item.checkIn || '--:--'}</b></div>
+                        <div><i class="fas fa-sign-out-alt" style="width:16px;color:var(--text-muted);"></i> 下班打卡：<b>${item.checkOut || '--:--'}</b></div>
+                    </div>
+                `,
+            };
+        },
+
+        showUserDetail(item) {
+            this.sheet = {
+                title: item.userName || '用户详情',
+                content: `
+                    <div class="sheet-stat-row">
+                        <div class="sheet-stat">
+                            <div class="sheet-stat-label">工时</div>
+                            <div class="sheet-stat-value" style="color:var(--primary)">${Number(item.workHours || 0).toFixed(1)}h</div>
+                        </div>
+                        <div class="sheet-stat">
+                            <div class="sheet-stat-label">部门</div>
+                            <div class="sheet-stat-value" style="font-size:14px;">${item.deptName || item.orgName || '-'}</div>
+                        </div>
+                    </div>
+                `,
+            };
+        },
+
+        showOtDetail(item) {
+            const planStart = item.plan_start_time ? item.plan_start_time.replace('T', ' ') : '--';
+            const planEnd = item.plan_end_time ? item.plan_end_time.replace('T', ' ') : '--';
+            const statusText = this.getOtStatusText(item);
+            const statusClass = this.getOtStatusClass(item);
+
+            this.sheet = {
+                title: '加班详情',
+                content: `
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <span class="ot-badge ${statusClass}">${statusText}</span>
+                        <span style="font-size:20px;font-weight:800;color:var(--primary);">${item.plan_work_overtime_hour || 0}h</span>
+                    </div>
+                    <div style="font-size:13px;color:var(--text-secondary);line-height:1.8;">
+                        <div><i class="fas fa-calendar" style="width:16px;color:var(--text-muted);"></i> ${planStart}</div>
+                        <div><i class="fas fa-calendar-check" style="width:16px;color:var(--text-muted);"></i> ${planEnd}</div>
+                        <div><i class="fas fa-building" style="width:16px;color:var(--text-muted);"></i> ${item.org_id$$text || '-'}</div>
+                        <div><i class="fas fa-user" style="width:16px;color:var(--text-muted);"></i> ${item.approval_user_id$$text || '-'}</div>
+                        ${item.subject_matter ? `<div style="margin-top:12px;padding:12px;background:var(--bg);border-radius:8px;font-size:12px;line-height:1.6;">${item.subject_matter}</div>` : ''}
+                    </div>
+                `,
+            };
+        },
+    };
+}
+</script>
+</body>
+</html>
