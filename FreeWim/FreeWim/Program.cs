@@ -165,6 +165,11 @@ app.MapGet("/annualreport", async context =>
     context.Response.ContentType = "text/html";
     await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views"), "AnnualReport.html"));
 });
+app.MapGet("/app", async context =>
+{
+    context.Response.ContentType = "text/html";
+    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views", "overtime_leave_query"), "index.html"));
+});
 app.MapGet("/", () => Results.Redirect("/scalar"));
 app.MapMcp("mcp");
 app.Run();
