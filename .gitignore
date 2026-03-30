@@ -32,3 +32,22 @@ GisPlateformV2.0/GISServerForCore2.0/tempDir/
 GisPlateformV2.0/GisPlateformV2.0/Properties/PublishProfiles/FolderProfile.pubxml.user
 GisPlateformV2.0/GisPlateformV2.0/GisPlateformV2.0.csproj.user
 GisPlateformV2.0/GisPlateformV2.0/Properties/PublishProfiles/FolderProfile.pubxml
+
+# Svelte mobile project
+svelte-overtime-leave/node_modules/
+svelte-overtime-leave/.vite/
+svelte-overtime-leave/dist/
+svelte-overtime-leave/build/
+svelte-overtime-leave/**/.vite/
+svelte-overtime-leave/**/*.local
+
+# Vite cache files
+svelte-overtime-leave/node_modules/.vite/
+
+# MCP config
+.mcp.json
+
+# temp files
+*.jpg
+*.png
+*.tmp
