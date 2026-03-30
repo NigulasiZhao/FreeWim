@@ -374,6 +374,29 @@
     background: white;
   }
 
+  /* Dark mode support */
+  @media (prefers-color-scheme: dark) {
+    .datetime-wrapper {
+      background: #1E293B;
+    }
+    .datetime-input {
+      background: #1E293B !important;
+      border-color: #475569 !important;
+      color: #F8FAFC !important;
+      color-scheme: dark;
+    }
+    .datetime-input:focus {
+      background: #334155 !important;
+      border-color: #6366F1 !important;
+    }
+    .datetime-icon {
+      color: #818CF8;
+    }
+    .datetime-arrow {
+      color: #9CA3AF;
+    }
+  }
+
   .datetime-arrow {
     position: absolute;
     right: 14px;
