@@ -3,10 +3,16 @@
   import WorkHoursPage from './lib/pages/WorkHoursPage.svelte';
   import WorkReportPage from './lib/pages/WorkReportPage.svelte';
   import ProfilePage from './lib/pages/ProfilePage.svelte';
+  import PunchCardPage from './lib/pages/PunchCardPage.svelte';
 
-  let activeTab = $state('ot'); // 'ot' | 'hours' | 'report' | 'me'
+  let activeTab = $state('punch'); // 'punch' | 'ot' | 'hours' | 'report' | 'me'
 
   const tabs = [
+    {
+      id: 'punch',
+      label: '打卡查询',
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+    },
     {
       id: 'ot',
       label: '加班调休',
@@ -33,7 +39,9 @@
 <div class="app-shell">
   <!-- Page Content -->
   <div class="page-content">
-    {#if activeTab === 'ot'}
+    {#if activeTab === 'punch'}
+      <PunchCardPage />
+    {:else if activeTab === 'ot'}
       <OvertimeLeavePage />
     {:else if activeTab === 'hours'}
       <WorkHoursPage />

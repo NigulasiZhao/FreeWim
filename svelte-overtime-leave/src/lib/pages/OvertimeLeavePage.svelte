@@ -1,5 +1,5 @@
 <script>
-  import { untrack } from 'svelte';
+  import { onMount } from 'svelte';
 
   // ============================================================
   // Svelte 5 Overtime & Compensatory Leave Query Page
@@ -9,10 +9,12 @@
   // --- State ---
   let activeTab = $state('overtime'); // 'overtime' | 'leave'
   let loading = $state(false);
+  let loadingMore = $state(false);
   let items = $state([]);
   let total = $state(0);
   let page = $state(1);
   let pageSize = $state(20);
+  let hasMore = $derived(items.length < total);
 
   // Filters
   let startDate = $state('');
@@ -42,8 +44,8 @@
   let selectedItem = $state(null);
   let showModal = $state(false);
 
-  // Derived
-  let totalPages = $derived(Math.ceil(total / pageSize) || 1);
+  // Load more trigger element
+  let loadMoreTrigger = $state(null);
 
   // Status options
   const overtimeStatusOptions = [
@@ -185,9 +187,9 @@
   }
 
   // --- API Calls ---
-  async function fetchOvertime() {
+  async function fetchOvertime(p = page) {
     const payload = {
-      index: page,
+      index: p,
       size: pageSize,
       startDate: startDate ? new Date(startDate) : null,
       endDate: endDate ? new Date(endDate) : null,
@@ -210,9 +212,9 @@
     throw new Error(data.Message || '加载失败');
   }
 
-  async function fetchLeave() {
+  async function fetchLeave(p = page) {
     const payload = {
-      index: page,
+      index: p,
       size: pageSize,
       startDate: startDate || null,
       endDate: endDate || null,
@@ -235,32 +237,43 @@
     throw new Error(data.Message || '加载失败');
   }
 
-  async function loadData() {
-    loading = true;
+  async function loadData(isRefresh = false) {
+    if (isRefresh) {
+      loading = true;
+      page = 1;
+    } else {
+      loadingMore = true;
+    }
+
     try {
       const result = activeTab === 'overtime' ? await fetchOvertime() : await fetchLeave();
-      items = result.rows;
+      if (isRefresh) {
+        items = result.rows;
+      } else {
+        items = [...items, ...result.rows];
+      }
       total = result.total;
     } catch (err) {
       console.error('加载失败:', err);
-      items = [];
-      total = 0;
+      if (isRefresh) {
+        items = [];
+        total = 0;
+      }
     } finally {
       loading = false;
+      loadingMore = false;
     }
   }
 
-  function search() {
-    page = 1;
-    loadData();
+  async function loadMore() {
+    if (loadingMore || !hasMore) return;
+    page += 1;
+    await loadData(false);
   }
 
-  function changePage(delta) {
-    const maxPage = Math.ceil(total / pageSize) || 1;
-    const newPage = page + delta;
-    if (newPage < 1 || newPage > maxPage) return;
-    page = newPage;
-    loadData();
+  function search() {
+    loadData(true);
+    showFilterSheet = false;
   }
 
   function openDetail(item) {
@@ -289,17 +302,40 @@
   function switchTab(tab) {
     activeTab = tab;
     status = '';
-    page = 1;
     items = [];
-    loadData();
+    loadData(true);
   }
 
-  // Load on mount and tab change
+  // Infinite scroll observer
+  let observer;
+
+  onMount(() => {
+    initDates();
+    loadData(true);
+
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore && !loading) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (loadMoreTrigger) {
+      observer.observe(loadMoreTrigger);
+    }
+
+    return () => {
+      if (observer) observer.disconnect();
+    };
+  });
+
+  // Re-observe when trigger element changes
   $effect(() => {
-    untrack(() => {
-      initDates();
-      loadData();
-    });
+    if (observer && loadMoreTrigger) {
+      observer.observe(loadMoreTrigger);
+    }
   });
 </script>
 
@@ -476,21 +512,18 @@
         {/each}
       </div>
 
-      <!-- Pagination -->
-      {#if totalPages > 1}
-        <div class="pagination">
-          <button class="page-btn" onclick={() => changePage(-1)} disabled={page <= 1}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-          </button>
-          <span class="page-info">第 {page} / {totalPages} 页</span>
-          <button class="page-btn" onclick={() => changePage(1)} disabled={page >= totalPages}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
-          </button>
+      <!-- Load More Trigger -->
+      {#if hasMore || loadingMore}
+        <div class="load-more" bind:this={loadMoreTrigger}>
+          {#if loadingMore}
+            <div class="spinner-small"></div>
+            <span>加载中...</span>
+          {:else}
+            <span>上拉加载更多</span>
+          {/if}
         </div>
+      {:else if items.length > 0}
+        <div class="no-more">没有更多数据了</div>
       {/if}
     {/if}
   </main>
@@ -789,7 +822,8 @@
   .app-shell {
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    flex: 1;
+    min-height: 0;
     background: #F8FAFC;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     color: #1E293B;
@@ -1310,43 +1344,31 @@
     font-weight: 600;
   }
 
-  /* Pagination */
-  .pagination {
+  /* Load More */
+  .load-more {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: 8px;
     padding: 20px 0;
-  }
-
-  .page-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    border: none;
-    background: white;
-    color: #6366F1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-    transition: all 0.2s;
-  }
-
-  .page-btn:hover:not(:disabled) {
-    background: #EEF2FF;
-  }
-
-  .page-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .page-info {
-    font-size: 13px;
     color: #64748B;
-    font-weight: 500;
+    font-size: 13px;
+  }
+
+  .spinner-small {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #E2E8F0;
+    border-top-color: #6366F1;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  .no-more {
+    text-align: center;
+    padding: 16px 0;
+    color: #94A3B8;
+    font-size: 13px;
   }
 
   /* Modal */
