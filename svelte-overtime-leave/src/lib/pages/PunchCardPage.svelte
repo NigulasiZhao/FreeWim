@@ -123,10 +123,18 @@
     return sortDirection === 'asc' ? 'sort-up' : 'sort-down';
   }
 
+  // Format date as YYYY-MM-DD using local time
+  function fmtDate(d) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   // --- Init ---
   function initDate() {
     const today = new Date();
-    queryDate = today.toISOString().substring(0, 10);
+    queryDate = fmtDate(today);
   }
 
   // Search with filter
@@ -138,7 +146,7 @@
   // Reset filters
   function resetFilters() {
     selectedSn = devices[0].sn;
-    queryDate = new Date().toISOString().substring(0, 10);
+    queryDate = fmtDate(new Date());
   }
 
   // Load on mount

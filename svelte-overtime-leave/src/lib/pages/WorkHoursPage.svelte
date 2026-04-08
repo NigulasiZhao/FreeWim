@@ -62,6 +62,14 @@
     return rank <= 3 ? '#' + rank : rank;
   }
 
+  // Format date as YYYY-MM-DD using local time
+  function fmtDate(d) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   // Apply quick date range
   function applyQuickRange(range) {
     quickDateRange = range;
@@ -73,7 +81,6 @@
     }
 
     const now = new Date();
-    const fmt = (d) => d.toISOString().substring(0, 10);
     let s = new Date();
     let e = new Date();
 
@@ -109,8 +116,8 @@
         break;
     }
 
-    startDate = fmt(s);
-    endDate = fmt(e);
+    startDate = fmtDate(s);
+    endDate = fmtDate(e);
     search();
   }
 
@@ -127,19 +134,19 @@
   function initDates() {
     const now = new Date();
     const year = now.getFullYear();
-    // 用 UTC 避免时区偏移导致日期差一天
-    const s = new Date(Date.UTC(year, 0, 1));
-    startDate = s.toISOString().substring(0, 10);
+    // 用本地日期避免时区偏移
+    const s = new Date(year, 0, 1);
+    startDate = fmtDate(s);
 
     if (useAdvanced) {
       // 高级模式：当前年的第一天到前一天
       const y = new Date(now);
       y.setDate(now.getDate() - 1);
-      endDate = y.toISOString().substring(0, 10);
+      endDate = fmtDate(y);
     } else {
       // 普通模式：当前年的第一天到最后一天
-      const e = new Date(Date.UTC(year, 11, 31));
-      endDate = e.toISOString().substring(0, 10);
+      const e = new Date(year, 11, 31);
+      endDate = fmtDate(e);
     }
   }
 
@@ -201,6 +208,7 @@
   }
 
   function search() {
+    showFilterSheet = false;
     fetchData(true);
   }
 

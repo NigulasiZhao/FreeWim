@@ -124,6 +124,14 @@
     return name[0].toUpperCase();
   }
 
+  // Format date as YYYY-MM-DD using local time
+  function fmtDate(d) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   // Apply quick date range
   function applyQuickRange(range) {
     quickDateRange = range;
@@ -136,7 +144,6 @@
     }
 
     const now = new Date();
-    const fmt = (d) => d.toISOString().substring(0, 10);
     let s = new Date();
     let e = new Date();
 
@@ -172,8 +179,8 @@
         break;
     }
 
-    startDate = fmt(s);
-    endDate = fmt(e);
+    startDate = fmtDate(s);
+    endDate = fmtDate(e);
     search();
   }
 
@@ -293,9 +300,8 @@
     start.setDate(end.getDate() - 7);
     end.setDate(end.getDate() + 7);
 
-    const fmt = (d) => d.toISOString().substring(0, 10);
-    startDate = fmt(start);
-    endDate = fmt(end);
+    startDate = fmtDate(start);
+    endDate = fmtDate(end);
   }
 
   // Switch tab

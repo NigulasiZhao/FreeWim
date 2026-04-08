@@ -54,6 +54,14 @@
     return Array.from(groups.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   });
 
+  // Format date as YYYY-MM-DD using local time
+  function fmtDate(d) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   function applyQuickRange(range) {
     quickDateRange = range;
     if (range === 'custom') {
@@ -64,7 +72,6 @@
     }
 
     const now = new Date();
-    const fmt = (d) => d.toISOString().substring(0, 10);
     let s = new Date();
     let e = new Date();
 
@@ -101,8 +108,8 @@
         break;
     }
 
-    startDate = fmt(s);
-    endDate = fmt(e);
+    startDate = fmtDate(s);
+    endDate = fmtDate(e);
     search();
   }
 
@@ -117,19 +124,18 @@
 
   function initDates() {
     const now = new Date();
-    const fmt = (d) => d.toISOString().substring(0, 10);
 
     if (reportType === 'daily') {
       // 日报：前10天到今天
       const s = new Date(now);
       s.setDate(now.getDate() - 9);
-      startDate = fmt(s);
-      endDate = fmt(now);
+      startDate = fmtDate(s);
+      endDate = fmtDate(now);
     } else {
       // 周报：前1个月到今天
       const s = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
-      startDate = fmt(s);
-      endDate = fmt(now);
+      startDate = fmtDate(s);
+      endDate = fmtDate(now);
     }
   }
 
@@ -196,6 +202,7 @@
   }
 
   function search() {
+    showFilterSheet = false;
     fetchData();
   }
 
