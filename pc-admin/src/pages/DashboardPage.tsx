@@ -5,6 +5,7 @@ import * as echarts from 'echarts'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { cn, formatNumber } from '@/lib/utils'
+import { GitHubCalendar } from '@/components/ui/GitHubCalendar'
 
 interface BoardData {
   header: {
@@ -30,6 +31,12 @@ interface BoardData {
     months: string[]
     totals: number[]
     overtimes: number[]
+  }
+  dailyData: {
+    dates: string[]
+    totals: number[]
+    overtimes: number[]
+    fullDates?: string[]
   }
   checkIn: {
     dates: string[]
@@ -62,12 +69,17 @@ export function DashboardPage() {
   const sixMonthsChartRef = useRef<HTMLDivElement>(null)
   const checkInOutChartRef = useRef<HTMLDivElement>(null)
   const heatmapChartRef = useRef<HTMLDivElement>(null)
+  const scatterChartRef = useRef<HTMLDivElement>(null)
   const monthlyChartInst = useRef<echarts.ECharts>()
   const sixMonthsChartInst = useRef<echarts.ECharts>()
   const checkInOutChartInst = useRef<echarts.ECharts>()
   const heatmapChartInst = useRef<echarts.ECharts>()
+  const scatterChartInst = useRef<echarts.ECharts>()
+  const initialFetchCalled = useRef(false)
 
   useEffect(() => {
+    if (initialFetchCalled.current) return
+    initialFetchCalled.current = true
     fetchData()
     return () => {
       monthlyChartInst.current?.dispose()
@@ -275,7 +287,7 @@ export function DashboardPage() {
       heatmapChartInst.current.setOption({
         tooltip: {
           trigger: 'axis',
-          formatter: (params: { seriesName: string; value: number; dataIndex: number }[]) => {
+          formatter: (params: { seriesName: string; value: number; dataIndex: number; marker: string }[]) => {
             let result = `${data.yearlyCompare.months[params[0].dataIndex]}<br/>`
             params.forEach(p => {
               result += `${p.marker} ${p.seriesName}: ${p.value.toFixed(1)}h<br/>`
@@ -319,6 +331,73 @@ export function DashboardPage() {
         ]
       })
     }
+
+    // 加班工时分布散点图
+    if (scatterChartRef.current && data.dailyData) {
+      scatterChartInst.current?.dispose()
+      scatterChartInst.current = echarts.init(scatterChartRef.current)
+      const scatterData = data.dailyData.dates.map((date, i) => [
+        data.dailyData.totals[i] || 0,
+        data.dailyData.overtimes[i] || 0,
+        date,
+        data.dailyData.fullDates?.[i] || date
+      ])
+      scatterChartInst.current.setOption({
+        tooltip: {
+          trigger: 'item',
+          axisPointer: {
+            type: 'cross'
+          },
+          formatter: (params: any) => {
+            const fullDate = params.value[3] || params.value[2]
+            return `${fullDate}<br/>工时: ${params.value[0].toFixed(1)}h<br/>加班: ${params.value[1].toFixed(1)}h`
+          }
+        },
+        xAxis: {
+          type: 'value',
+          name: '工时(h)',
+          nameLocation: 'middle',
+          nameGap: 25,
+          splitLine: { lineStyle: { type: 'dashed', color: '#E5E7EB' } },
+          axisLine: { lineStyle: { color: '#D1D5DB' } },
+          axisLabel: { color: '#6B7280' }
+        },
+        yAxis: {
+          type: 'value',
+          name: '加班(h)',
+          nameLocation: 'middle',
+          nameGap: 40,
+          splitLine: { lineStyle: { type: 'dashed', color: '#E5E7EB' } },
+          axisLine: { lineStyle: { color: '#D1D5DB' } },
+          axisLabel: { color: '#6B7280' }
+        },
+        series: [{
+          name: '工时分布',
+          type: 'scatter',
+          symbolSize: 10,
+          data: scatterData,
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+              { offset: 0, color: '#10B981' },
+              { offset: 1, color: '#3B82F6' }
+            ])
+          },
+          emphasis: {
+            itemStyle: {
+              borderColor: '#374151',
+              borderWidth: 1
+            },
+            scale: 1.5
+          }
+        }],
+        grid: {
+          left: 60,
+          right: 20,
+          top: 20,
+          bottom: 50
+        }
+      })
+    }
   }
 
   const handleResize = () => {
@@ -326,6 +405,7 @@ export function DashboardPage() {
     sixMonthsChartInst.current?.resize()
     checkInOutChartInst.current?.resize()
     heatmapChartInst.current?.resize()
+    scatterChartInst.current?.resize()
   }
 
   useEffect(() => {
@@ -469,6 +549,23 @@ export function DashboardPage() {
         <Card className="p-6 dark:bg-gray-800/50">
           <h3 className="text-xl font-bold mb-4 dark:text-white">打卡时间趋势</h3>
           <div ref={checkInOutChartRef} className="h-[400px]" />
+        </Card>
+      </div>
+
+      {/* 加班工时分布散点图 + 近一年工时热力图 */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="p-6 dark:bg-gray-800/50">
+          <h3 className="text-xl font-bold mb-4 dark:text-white">加班工时分布</h3>
+          <div ref={scatterChartRef} className="h-[400px]" />
+        </Card>
+
+        <Card className="p-6 dark:bg-gray-800/50">
+          <h3 className="text-xl font-bold mb-4 dark:text-white">近一年工时热力图</h3>
+          <GitHubCalendar
+            data={data.punchHeatmap.map(([date, count]) => ({ date, count }))}
+            colors={["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]}
+            unit="小时"
+          />
         </Card>
       </div>
 

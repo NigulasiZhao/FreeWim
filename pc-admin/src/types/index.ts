@@ -117,3 +117,16 @@ export interface WorkReport {
   leaderStatus: string
   submitTime: number
 }
+
+// 每日Top20工时数据
+export interface DailyTop20Item {
+  userName: string
+  userId: string
+  orgName: string
+  workHours: number
+}
+
+export interface DailyTop20Response {
+  dates: string[]
+  data: Record<string, DailyTop20Item[]>
+}

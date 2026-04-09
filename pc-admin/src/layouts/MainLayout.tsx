@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
 import {
   LayoutDashboard,
@@ -39,7 +39,6 @@ interface SidebarProps {
 }
 
 function Sidebar({ isOpen, onClose, isDark }: SidebarProps) {
-  const location = useLocation()
   const dragX = useMotionValue(0)
   const dragOpacity = useTransform(dragX, [-200, 0], [0, 1])
 

@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils'
-import { LucideIcon, Inbox, Search, FileX } from 'lucide-react'
+import { LucideIcon, Inbox, Search } from 'lucide-react'
 
 interface EmptyStateProps {
   icon?: LucideIcon

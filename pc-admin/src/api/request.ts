@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import type { ApiResponse } from '@/types'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
@@ -29,6 +30,7 @@ async function request<T>(
       ...defaultHeaders,
       ...options.headers,
     },
+    signal: options.signal,
   }
 
   try {
@@ -40,11 +42,21 @@ async function request<T>(
 
     const data: ApiResponse<T> = await response.json()
 
-    if (data.Code !== 0) {
-      throw new ApiError(data.Code, data.Message || '请求失败', data.Response)
+    // 兼容直接返回数组的接口
+    if (Array.isArray(data)) {
+      return data as T
     }
 
-    return (data.Response || data) as T
+    // 兼容 ret 字段的后端接口
+    const code = (data as any).Code ?? (data as any).ret
+    const message = (data as any).Message ?? (data as any).msg
+    const responseData = (data as any).Response ?? (data as any).data
+
+    if (code !== 0) {
+      throw new ApiError(code, message || '请求失败', responseData)
+    }
+
+    return (responseData ?? data) as T
   } catch (error) {
     if (error instanceof ApiError) {
       throw error
@@ -54,11 +66,11 @@ async function request<T>(
 }
 
 export const api = {
-  get<T>(url: string, params?: Record<string, string>): Promise<T> {
+  get<T>(url: string, params?: Record<string, string>, signal?: AbortSignal): Promise<T> {
     const searchParams = params
       ? '?' + new URLSearchParams(params).toString()
       : ''
-    return request<T>(`${url}${searchParams}`, { method: 'GET' })
+    return request<T>(`${url}${searchParams}`, { method: 'GET', signal })
   },
 
   post<T>(url: string, body?: unknown): Promise<T> {

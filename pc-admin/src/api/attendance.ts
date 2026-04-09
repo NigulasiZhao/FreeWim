@@ -84,6 +84,18 @@ export async function getBoardData() {
   return api.get<Record<string, unknown>>('/api/AttendanceRecord/GetBoardData')
 }
 
+// 每日Top20工时数据
+export async function getDailyTop20WorkHours(params: {
+  startTime: string
+  endTime: string
+  orgName?: string
+}, signal?: AbortSignal) {
+  return api.get<{
+    dates: string[]
+    data: Record<string, { userName: string; userId: string; orgName: string; workHours: number }[]>
+  }>('/api/AttendanceRecord/GetDailyTop20WorkHours', params, signal)
+}
+
 // 郑州打卡查询
 export async function getPunchCardQuery(date: string, sn: string) {
   return api.get<{ items: AttendanceRecord[] }>('/api/AttendanceRecord/PunchCardQuery', { date, sn })
