@@ -1053,6 +1053,49 @@ ORDER BY attendancedate::date";
         var punchHeatresult = dbConnection.Query<(string Date, decimal Total)>(punchHeatsql);
         var punchHeatmap = punchHeatresult.Select(r => new object[] { r.Date, (double)r.Total }).ToList();
 
+        // 近12个月工时和1年前的近12个月对比
+        var sqlYearlyCompare = @"
+            SELECT
+                TO_CHAR(attendancedate, 'YYYY-MM') AS YearMonth,
+                SUM(workhours) AS TotalHours
+            FROM attendancerecordday
+            WHERE attendancedate >= CURRENT_DATE - INTERVAL '23 months'
+              AND attendancedate < CURRENT_DATE + INTERVAL '1 month'
+            GROUP BY TO_CHAR(attendancedate, 'YYYY-MM')
+            ORDER BY YearMonth";
+        var yearlyCompareRaw = dbConnection.Query<(string YearMonth, double TotalHours)>(sqlYearlyCompare);
+
+        // 当前近12个月
+        var thisYearMonths = Enumerable.Range(0, 12).Select(i =>
+        {
+            var d = DateTime.Now.AddMonths(-11 + i);
+            return $"{d.Year}年{d.Month}月";
+        }).ToList();
+        // 1年前的近12个月
+        var lastYearMonths = Enumerable.Range(0, 12).Select(i =>
+        {
+            var d = DateTime.Now.AddMonths(-11 + i).AddYears(-1);
+            return $"{d.Year}年{d.Month}月";
+        }).ToList();
+
+        var thisYearKey = Enumerable.Range(0, 12).Select(i =>
+        {
+            var d = DateTime.Now.AddMonths(-11 + i);
+            return $"{d.Year}-{d.Month.ToString().PadLeft(2, '0')}";
+        }).ToList();
+        var lastYearKey = Enumerable.Range(0, 12).Select(i =>
+        {
+            var d = DateTime.Now.AddMonths(-11 + i).AddYears(-1);
+            return $"{d.Year}-{d.Month.ToString().PadLeft(2, '0')}";
+        }).ToList();
+
+        var yearlyCompare = new
+        {
+            months = thisYearMonths,
+            thisYear = thisYearKey.Select(k => yearlyCompareRaw.FirstOrDefault(y => y.YearMonth == k).TotalHours).ToList(),
+            lastYear = lastYearKey.Select(k => yearlyCompareRaw.FirstOrDefault(y => y.YearMonth == k).TotalHours).ToList()
+        };
+
         var sqlforHeader = @"SELECT
     (SELECT SUM(workhours)
      FROM attendancerecordday
@@ -1281,6 +1324,7 @@ limit 10;";
                 thisWeek = 40,
                 lastWeek = 38
             },
+            yearlyCompare,
             punchHeatmap
         };
     }
