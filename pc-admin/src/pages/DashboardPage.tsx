@@ -356,8 +356,8 @@ export function DashboardPage() {
         <Card className="p-4">
           <div className="flex items-start justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground truncate">本月累计工时</p>
-              <p className="text-2xl font-bold mt-1">{formatNumber(data.header.thismonth, 1)}</p>
+              <p className="text-xs font-medium text-muted-foreground truncate dark:text-gray-400">本月累计工时</p>
+              <p className="text-2xl font-bold mt-1 dark:text-white">{formatNumber(data.header.thismonth, 1)}</p>
             </div>
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center flex-shrink-0">
               <Clock className="w-4 h-4 text-white" />
@@ -365,83 +365,83 @@ export function DashboardPage() {
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs">
             {data.header.thisvslastpercent >= 0 ? (
-              <ArrowUp className="w-3 h-3 text-green-600" />
+              <ArrowUp className="w-3 h-3 text-green-600 dark:text-green-400" />
             ) : (
-              <ArrowDown className="w-3 h-3 text-red-600" />
+              <ArrowDown className="w-3 h-3 text-red-600 dark:text-red-400" />
             )}
-            <span className={cn('font-medium', data.header.thisvslastpercent >= 0 ? 'text-green-600' : 'text-red-600')}>
+            <span className={cn('font-medium', data.header.thisvslastpercent >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')}>
               {Math.abs(data.header.thisvslastpercent).toFixed(1)}%
             </span>
-            <span className="text-muted-foreground ml-1">较上月</span>
+            <span className="text-muted-foreground dark:text-gray-500 ml-1">较上月</span>
           </div>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-start justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground truncate">上月累计工时</p>
-              <p className="text-2xl font-bold mt-1">{formatNumber(data.header.lastmonth, 1)}</p>
+              <p className="text-xs font-medium text-muted-foreground truncate dark:text-gray-400">上月累计工时</p>
+              <p className="text-2xl font-bold mt-1 dark:text-white">{formatNumber(data.header.lastmonth, 1)}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-              <History className="w-4 h-4 text-blue-600" />
+            <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+              <History className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             </div>
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs">
             {data.header.lastvsbeforelastpercent >= 0 ? (
-              <ArrowUp className="w-3 h-3 text-green-600" />
+              <ArrowUp className="w-3 h-3 text-green-600 dark:text-green-400" />
             ) : (
-              <ArrowDown className="w-3 h-3 text-red-600" />
+              <ArrowDown className="w-3 h-3 text-red-600 dark:text-red-400" />
             )}
-            <span className={cn('font-medium', data.header.lastvsbeforelastpercent >= 0 ? 'text-green-600' : 'text-red-600')}>
+            <span className={cn('font-medium', data.header.lastvsbeforelastpercent >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')}>
               {Math.abs(data.header.lastvsbeforelastpercent).toFixed(1)}%
             </span>
-            <span className="text-muted-foreground ml-1">较上上月</span>
+            <span className="text-muted-foreground dark:text-gray-500 ml-1">较上上月</span>
           </div>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-start justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground truncate">日均工时</p>
-              <p className="text-2xl font-bold mt-1">{formatNumber(data.avgWorkHours.thismonth, 2)}</p>
+              <p className="text-xs font-medium text-muted-foreground truncate dark:text-gray-400">日均工时</p>
+              <p className="text-2xl font-bold mt-1 dark:text-white">{formatNumber(data.avgWorkHours.thismonth, 2)}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center flex-shrink-0">
-              <CalendarCheck className="w-4 h-4 text-green-600" />
+            <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center flex-shrink-0">
+              <CalendarCheck className="w-4 h-4 text-green-600 dark:text-green-400" />
             </div>
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs">
             {(data.avgWorkHours.thismonth - data.avgWorkHours.lastmonth) >= 0 ? (
-              <ArrowUp className="w-3 h-3 text-green-600" />
+              <ArrowUp className="w-3 h-3 text-green-600 dark:text-green-400" />
             ) : (
-              <ArrowDown className="w-3 h-3 text-red-600" />
+              <ArrowDown className="w-3 h-3 text-red-600 dark:text-red-400" />
             )}
-            <span className={cn('font-medium', (data.avgWorkHours.thismonth - data.avgWorkHours.lastmonth) >= 0 ? 'text-green-600' : 'text-red-600')}>
+            <span className={cn('font-medium', (data.avgWorkHours.thismonth - data.avgWorkHours.lastmonth) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')}>
               {Math.abs(data.avgWorkHours.thismonth - data.avgWorkHours.lastmonth).toFixed(2)}h
             </span>
-            <span className="text-muted-foreground ml-1">较上月</span>
+            <span className="text-muted-foreground dark:text-gray-500 ml-1">较上月</span>
           </div>
         </Card>
 
         <Card className="p-4">
           <div className="flex items-start justify-between">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground truncate">本月加班率</p>
-              <p className="text-2xl font-bold mt-1">{formatNumber(data.avgOverTime.thismonth, 1)}%</p>
+              <p className="text-xs font-medium text-muted-foreground truncate dark:text-gray-400">本月加班率</p>
+              <p className="text-2xl font-bold mt-1 dark:text-white">{formatNumber(data.avgOverTime.thismonth, 1)}%</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center flex-shrink-0">
-              <CheckCircle className="w-4 h-4 text-purple-600" />
+            <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+              <CheckCircle className="w-4 h-4 text-purple-600 dark:text-purple-400" />
             </div>
           </div>
           <div className="flex items-center gap-1 mt-2 text-xs">
             {(data.avgOverTime.thismonth - data.avgOverTime.lastmonth) >= 0 ? (
-              <ArrowUp className="w-3 h-3 text-green-600" />
+              <ArrowUp className="w-3 h-3 text-green-600 dark:text-green-400" />
             ) : (
-              <ArrowDown className="w-3 h-3 text-red-600" />
+              <ArrowDown className="w-3 h-3 text-red-600 dark:text-red-400" />
             )}
-            <span className={cn('font-medium', (data.avgOverTime.thismonth - data.avgOverTime.lastmonth) >= 0 ? 'text-green-600' : 'text-red-600')}>
+            <span className={cn('font-medium', (data.avgOverTime.thismonth - data.avgOverTime.lastmonth) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400')}>
               {Math.abs(data.avgOverTime.thismonth - data.avgOverTime.lastmonth).toFixed(1)}%
             </span>
-            <span className="text-muted-foreground ml-1">较上月</span>
+            <span className="text-muted-foreground dark:text-gray-500 ml-1">较上月</span>
           </div>
         </Card>
       </div>
@@ -449,41 +449,41 @@ export function DashboardPage() {
 
       {/* 图表区块 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="p-6">
-          <h3 className="text-xl font-bold mb-4">本月与上月累计工时趋势</h3>
+        <Card className="p-6 dark:bg-gray-800/50">
+          <h3 className="text-xl font-bold mb-4 dark:text-white">本月与上月累计工时趋势</h3>
           <div ref={monthlyChartRef} className="h-[400px]" />
         </Card>
 
-        <Card className="p-6">
-          <h3 className="text-xl font-bold mb-4">近12个月工时对比</h3>
+        <Card className="p-6 dark:bg-gray-800/50">
+          <h3 className="text-xl font-bold mb-4 dark:text-white">近12个月工时对比</h3>
           <div ref={heatmapChartRef} className="h-[400px]" />
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="p-6">
-          <h3 className="text-xl font-bold mb-4">近6个月工时总趋势</h3>
+        <Card className="p-6 dark:bg-gray-800/50">
+          <h3 className="text-xl font-bold mb-4 dark:text-white">近6个月工时总趋势</h3>
           <div ref={sixMonthsChartRef} className="h-[400px]" />
         </Card>
 
-        <Card className="p-6">
-          <h3 className="text-xl font-bold mb-4">打卡时间趋势</h3>
+        <Card className="p-6 dark:bg-gray-800/50">
+          <h3 className="text-xl font-bold mb-4 dark:text-white">打卡时间趋势</h3>
           <div ref={checkInOutChartRef} className="h-[400px]" />
         </Card>
       </div>
 
       {/* 加班记录 - 独立区块 */}
-      <Card className="overflow-hidden">
-        <h3 className="text-xl font-bold px-6 py-4 border-b border-border/20">加班申请记录</h3>
+      <Card className="overflow-hidden dark:bg-gray-800/50">
+        <h3 className="text-xl font-bold px-6 py-4 border-b border-border/20 dark:border-gray-700">加班申请记录</h3>
         {/* Table Header */}
-        <div className="grid grid-cols-7 gap-4 px-6 py-3 text-xs font-medium text-muted-foreground/70 uppercase tracking-wide bg-muted/15 border-b border-border/20">
-          <div>日期</div>
-          <div>所属项目</div>
-          <div>开始时间</div>
-          <div>结束时间</div>
-          <div className="text-center">时长(h)</div>
-          <div className="text-center">状态</div>
-          <div className="text-center">操作</div>
+        <div className="grid grid-cols-7 gap-4 px-6 py-3 text-xs font-medium text-muted-foreground/70 uppercase tracking-wide bg-muted/15 dark:bg-gray-900/50 border-b border-border/20 dark:border-gray-700">
+          <div className="dark:text-gray-300">日期</div>
+          <div className="dark:text-gray-300">所属项目</div>
+          <div className="dark:text-gray-300">开始时间</div>
+          <div className="dark:text-gray-300">结束时间</div>
+          <div className="text-center dark:text-gray-300">时长(h)</div>
+          <div className="text-center dark:text-gray-300">状态</div>
+          <div className="text-center dark:text-gray-300">操作</div>
         </div>
         {/* Table Rows */}
         <motion.div
@@ -500,15 +500,15 @@ export function DashboardPage() {
                 hidden: { opacity: 0, y: 10 },
                 visible: { opacity: 1, y: 0 }
               }}
-              className={`grid grid-cols-7 gap-4 px-6 py-3 hover:bg-muted/30 transition-colors ${
-                index < data.overTimeRecord.length - 1 ? 'border-b border-border/20' : ''
+              className={`grid grid-cols-7 gap-4 px-6 py-3 hover:bg-muted/30 dark:hover:bg-gray-700/50 transition-colors ${
+                index < data.overTimeRecord.length - 1 ? 'border-b border-border/20 dark:border-gray-700' : ''
               }`}
             >
-              <div className="font-mono text-sm flex items-center">{record.date}</div>
-              <div className="flex items-center truncate">{record.contractunit || '-'}</div>
-              <div className="font-mono text-sm flex items-center">{record.start || '-'}</div>
-              <div className="font-mono text-sm flex items-center">{record.end || '-'}</div>
-              <div className="text-center font-mono font-medium flex items-center justify-center">
+              <div className="font-mono text-sm flex items-center dark:text-gray-200">{record.date}</div>
+              <div className="flex items-center truncate dark:text-gray-300">{record.contractunit || '-'}</div>
+              <div className="font-mono text-sm flex items-center dark:text-gray-300">{record.start || '-'}</div>
+              <div className="font-mono text-sm flex items-center dark:text-gray-300">{record.end || '-'}</div>
+              <div className="text-center font-mono font-medium flex items-center justify-center dark:text-gray-200">
                 {record.duration || 0}
               </div>
               <div className="flex items-center justify-center">
