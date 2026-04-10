@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { Search, ChevronDown, Loader2, FileText } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -33,6 +33,8 @@ export function WorkReportPage() {
   const [expandedDate, setExpandedDate] = useState<string | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailData, setDetailData] = useState<DetailItem[]>([])
+  const [sortField, setSortField] = useState<string | null>(null)
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
   const [dateRange, setDateRange] = useState<RangeValue | null>(null)
 
@@ -134,6 +136,8 @@ export function WorkReportPage() {
 
   useEffect(() => {
     initDates()
+    setExpandedDate(null)
+    setDetailData([])
   }, [reportType])
 
   useEffect(() => {
@@ -166,7 +170,9 @@ export function WorkReportPage() {
           })
         }
         const data = await res.json()
+        console.log('Detail response:', data)
         const rows = data.Response?.rows ?? []
+        console.log('Detail rows:', rows)
         setDetailData(rows)
       } catch (error) {
         console.error('Failed to fetch detail:', error)
@@ -189,6 +195,36 @@ export function WorkReportPage() {
       setExpandedDate(item.date)
     }
   }
+
+  const handleSort = (field: string) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDirection('asc')
+    }
+  }
+
+  const sortedDetailData = useMemo(() => {
+    if (!sortField) return detailData
+    return [...detailData].sort((a, b) => {
+      let aVal: any = a[sortField as keyof DetailItem]
+      let bVal: any = b[sortField as keyof DetailItem]
+      // 处理数组字段（如 goWorks, offWorks）
+      if (Array.isArray(aVal)) aVal = aVal[0]?.time || ''
+      if (Array.isArray(bVal)) bVal = bVal[0]?.time || ''
+      // 处理嵌套对象（如 overtime.overTime）
+      if (sortField === 'overtime') {
+        aVal = typeof aVal === 'object' ? aVal?.overTime : aVal
+        bVal = typeof bVal === 'object' ? bVal?.overTime : bVal
+      }
+      if (aVal == null) return 1
+      if (bVal == null) return -1
+      if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1
+      if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1
+      return 0
+    })
+  }, [detailData, sortField, sortDirection])
 
   const getRateClass = (rate: string) => {
     const r = parseFloat(rate)
@@ -316,7 +352,7 @@ export function WorkReportPage() {
                           <div className="flex items-center justify-center py-8">
                             <Loader2 className="w-6 h-6 animate-spin text-primary" />
                           </div>
-                        ) : detailData.length === 0 ? (
+                        ) : sortedDetailData.length === 0 ? (
                           <div className="text-center py-8 text-muted-foreground dark:text-gray-400 text-sm">
                             暂无明细数据
                           </div>
@@ -324,33 +360,66 @@ export function WorkReportPage() {
                           <table className="w-full text-sm">
                             <thead>
                               <tr className="text-xs text-muted-foreground dark:text-gray-400 border-b border-border/20 dark:border-gray-700">
-                                <th className="text-left py-2 px-3 font-medium">姓名</th>
-                                <th className="text-left py-2 px-3 font-medium">部门</th>
+                                <th
+                                  className="text-left py-2 px-3 font-medium cursor-pointer hover:text-foreground"
+                                  onClick={() => handleSort('userName')}
+                                >
+                                  姓名 {sortField === 'userName' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                </th>
+                                <th className="text-left py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('systemName')}>
+                                  部门 {sortField === 'systemName' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                </th>
                                 {reportType === 'daily' && (
                                   <>
-                                    <th className="text-center py-2 px-3 font-medium">上班</th>
-                                    <th className="text-center py-2 px-3 font-medium">下班</th>
-                                    <th className="text-center py-2 px-3 font-medium">加班</th>
-                                    <th className="text-center py-2 px-3 font-medium">查看</th>
-                                    <th className="text-center py-2 px-3 font-medium">提交时间</th>
-                                    <th className="text-center py-2 px-3 font-medium">状态</th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('goWorks')}>
+                                      上班 {sortField === 'goWorks' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('offWorks')}>
+                                      下班 {sortField === 'offWorks' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('overtime')}>
+                                      加班 {sortField === 'overtime' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('leaderStatus')}>
+                                      查看 {sortField === 'leaderStatus' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('submitTime')}>
+                                      提交时间 {sortField === 'submitTime' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('status')}>
+                                      状态 {sortField === 'status' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
                                   </>
                                 )}
                                 {reportType === 'weekly' && (
                                   <>
-                                    <th className="text-center py-2 px-3 font-medium">上班</th>
-                                    <th className="text-center py-2 px-3 font-medium">出差</th>
-                                    <th className="text-center py-2 px-3 font-medium">请假</th>
-                                    <th className="text-center py-2 px-3 font-medium">加班</th>
-                                    <th className="text-center py-2 px-3 font-medium">查看</th>
-                                    <th className="text-center py-2 px-3 font-medium">提交时间</th>
-                                    <th className="text-center py-2 px-3 font-medium">状态</th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('goWorkDays')}>
+                                      上班 {sortField === 'goWorkDays' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('outDays')}>
+                                      出差 {sortField === 'outDays' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('leaveDays')}>
+                                      请假 {sortField === 'leaveDays' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('overtime')}>
+                                      加班 {sortField === 'overtime' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('leaderStatus')}>
+                                      查看 {sortField === 'leaderStatus' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('submitTime')}>
+                                      提交时间 {sortField === 'submitTime' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
+                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('status')}>
+                                      状态 {sortField === 'status' && (sortDirection === 'asc' ? '↑' : '↓')}
+                                    </th>
                                   </>
                                 )}
                               </tr>
                             </thead>
                             <tbody>
-                              {detailData.map((row, index) => (
+                              {sortedDetailData.map((row, index) => (
                                 <tr
                                   key={index}
                                   className="border-b border-border/10 dark:border-gray-700/50 hover:bg-muted/50 dark:hover:bg-gray-700/50"
