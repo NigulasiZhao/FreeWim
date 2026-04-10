@@ -197,7 +197,7 @@ export function LeaveQueryPage() {
         </div>
       </Card>
 
-      <Card className="overflow-hidden bg-gradient-to-br from-green-100 via-teal-100/50 to-cyan-100/50 dark:from-gray-800 dark:via-teal-900/40 dark:to-cyan-900/40 border border-green-200/50 dark:border-teal-700/50">
+      <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
         {initialLoading ? (
           <div className="flex items-center justify-center py-16"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
         ) : (
@@ -215,7 +215,7 @@ export function LeaveQueryPage() {
                     <motion.tr key={`${item.sn}-${i}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: Math.min(i * 0.015, 0.4) }}
                       onClick={() => { setSelectedItem(item); setShowModal(true) }}
-                      className="group bg-transparent hover:bg-white/50 dark:hover:bg-gray-700/50 cursor-pointer transition-all duration-200 border-b border-gray-100/30 dark:border-gray-700/20"
+                      className="group bg-transparent hover:bg-gradient-to-r hover:from-blue-50/80 hover:to-purple-50/80 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20 cursor-pointer transition-all duration-200 border-b border-blue-100/20 dark:border-gray-700/20"
                     >
                       <td className="px-4 py-3.5 text-center">
                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-500 text-white text-xs font-medium shadow-sm">{item.user_name?.charAt(0) || '-'}</span>

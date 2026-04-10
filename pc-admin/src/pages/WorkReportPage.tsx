@@ -367,7 +367,7 @@ export function WorkReportPage() {
       </Card>
 
       {/* 数据列表 */}
-      <Card className="overflow-hidden dark:bg-gray-800/50">
+      <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <div className="flex flex-col items-center gap-3">
@@ -381,7 +381,7 @@ export function WorkReportPage() {
             <p className="text-sm text-muted-foreground dark:text-gray-400">暂无数据</p>
           </div>
         ) : (
-          <div className="divide-y divide-border/20 dark:divide-gray-700">
+          <div className="divide-y divide-blue-100/30 dark:divide-purple-800/30 bg-white/40 dark:bg-gray-800/40">
             {sortedDates.map(date => {
               const dayItems = groupedByDate[date]
               const totalShould = dayItems.reduce((s, i) => s + i.shouldReport, 0)
@@ -390,11 +390,11 @@ export function WorkReportPage() {
               const isExpanded = expandedDate === date
 
               return (
-                <div key={date} className="border-b border-border/10 last:border-b-0 dark:border-gray-700/50">
+                <div key={date} className="border-b border-blue-100/30 last:border-b-0 dark:border-purple-800/30">
                   {/* 头部 */}
                   <button
                     onClick={() => toggleExpand(dayItems[0])}
-                    className="w-full p-4 text-left transition-colors hover:bg-muted/30 dark:hover:bg-gray-700/30"
+                    className="w-full p-4 text-left transition-all duration-200 hover:bg-gradient-to-r hover:from-blue-50/80 hover:to-purple-50/80 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -448,7 +448,7 @@ export function WorkReportPage() {
                                 initial={{ opacity: 0, y: 5 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: i * 0.015 }}
-                                className="hover:bg-muted/30 dark:hover:bg-gray-700/30"
+                                className="hover:bg-blue-50/50 dark:hover:bg-purple-900/30 transition-colors"
                               >
                                 {columns.map(col => (
                                   <td key={col.key} className="px-4 py-2.5 text-center text-muted-foreground dark:text-gray-400">

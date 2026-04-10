@@ -300,7 +300,7 @@ export function WorkHoursPage() {
       </Card>
 
       {/* 数据表格 */}
-      <Card className="overflow-hidden dark:bg-gray-800/50">
+      <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
         {/* 初始加载动画 */}
         {initialLoading && (
           <div className="flex items-center justify-center py-16">
@@ -313,10 +313,10 @@ export function WorkHoursPage() {
 
         {!initialLoading && (
           <>
-            <div className="overflow-x-auto" ref={tableRef}>
+            <div className="overflow-x-auto bg-white/60 dark:bg-gray-800/60" ref={tableRef}>
               <table className="w-full">
                 <thead>
-                  <tr className="bg-muted/50 dark:bg-gray-900/50 border-b border-border/20 dark:border-gray-700">
+                  <tr className="bg-gradient-to-r from-blue-100 to-purple-100/50 dark:from-gray-700/50 dark:to-purple-900/50 border-b border-blue-200/30 dark:border-purple-800/30">
                     {useAdvanced ? (
                       // 高级模式表头
                       <>
@@ -382,7 +382,7 @@ export function WorkHoursPage() {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.02 }}
-                        className="border-b border-border/10 dark:border-gray-700/50 hover:bg-muted/30 dark:hover:bg-gray-700/50 cursor-pointer"
+                        className="bg-transparent hover:bg-gradient-to-r hover:from-blue-50/80 hover:to-purple-50/80 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20 cursor-pointer transition-all duration-200 border-b border-blue-100/20 dark:border-gray-700/20"
                         onClick={() => fetchUserDetails(item.userId, item.userName)}
                       >
                         <td className="px-4 py-3 text-center">
@@ -420,7 +420,7 @@ export function WorkHoursPage() {
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.02 }}
-                        className="border-b border-border/10 dark:border-gray-700/50 hover:bg-muted/30 dark:hover:bg-gray-700/50 cursor-pointer"
+                        className="bg-transparent hover:bg-gradient-to-r hover:from-blue-50/80 hover:to-purple-50/80 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20 cursor-pointer transition-all duration-200 border-b border-blue-100/20 dark:border-gray-700/20"
                         onClick={() => fetchUserDetails(item.userId, item.userName)}
                       >
                         <td className="px-4 py-3">

@@ -5,6 +5,7 @@ import { WorkHoursPage } from '@/pages/WorkHoursPage'
 import { WorkReportPage } from '@/pages/WorkReportPage'
 import { OvertimeQueryPage } from '@/pages/OvertimeQueryPage'
 import { LeaveQueryPage } from '@/pages/LeaveQueryPage'
+import { AttendanceAbnormalPage } from '@/pages/AttendanceAbnormalPage'
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -49,7 +50,7 @@ export default function App() {
         <Route path="/dayreport" element={<WorkReportPage />} />
         <Route path="/overtime" element={<OvertimeQueryPage />} />
         <Route path="/leave" element={<LeaveQueryPage />} />
-        <Route path="/abnormal" element={<PlaceholderPage title="考勤异常汇总" />} />
+        <Route path="/abnormal" element={<AttendanceAbnormalPage />} />
         <Route path="/week-overtime" element={<PlaceholderPage title="周末加班统计" />} />
         <Route path="/yinuo" element={<PlaceholderPage title="使用情况汇总" />} />
         <Route path="/punch-card" element={<PlaceholderPage title="郑州打卡查询" />} />
