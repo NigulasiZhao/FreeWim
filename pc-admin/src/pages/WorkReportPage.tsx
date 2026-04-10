@@ -1,11 +1,10 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Search, ChevronDown, Loader2, FileText } from 'lucide-react'
+import { Search, ChevronDown, ChevronUp, Loader2, FileText } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Calendar, RangeValue } from '@/components/ui/calendar'
 import { cn } from '@/lib/utils'
-import { getJobUserWorkSum, getUserWorkSumDetail, getJobUserWorkWeekSum, getUserWorkWeekSumDetail } from '@/api/report'
 import type { WorkReport } from '@/types'
 
 // 聚合数据项
@@ -78,19 +77,20 @@ export function WorkReportPage() {
         EndDate: formatDate(dateRange.end)
       }
 
-      const res = reportType === 'daily'
-        ? await getJobUserWorkSum(params)
-        : await getJobUserWorkWeekSum(params)
+      const apiUrl = reportType === 'daily'
+        ? '/api/PmisAndZentao/QueryJobUserWorkSum'
+        : '/api/PmisAndZentao/QueryJobUserWorkWeekSum'
 
-      const data = res as unknown as {
-        columns: string[]
-        rows: {
-          rows: Record<string, unknown>[]
-        }
-      }
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
+      })
 
-      const rawColumns = data.columns || []
-      const rawRows = data.rows?.rows || []
+      const data = await res.json()
+
+      const rawColumns = data.Response?.columns || []
+      const rawRows = data.Response?.rows?.rows || []
 
       if (rawColumns.length > 0 && rawRows.length > 0) {
         const flattened: AggregatedItem[] = []
@@ -118,11 +118,6 @@ export function WorkReportPage() {
           return (a.groupName || '').localeCompare(b.groupName || '')
         })
         setItems(flattened)
-
-        // 默认展开第一行
-        if (flattened.length > 0 && !expandedDate) {
-          setExpandedDate(flattened[0].date)
-        }
       } else {
         setItems([])
       }
@@ -132,13 +127,22 @@ export function WorkReportPage() {
     } finally {
       setLoading(false)
     }
-  }, [dateRange, reportType, expandedDate])
+  }, [dateRange, reportType])
 
+  // 切换报表类型时重置状态
   useEffect(() => {
     initDates()
     setExpandedDate(null)
     setDetailData([])
+    setItems([])
   }, [reportType])
+
+  // items 加载完成后默认展开第一行
+  useEffect(() => {
+    if (items.length > 0 && !expandedDate) {
+      setExpandedDate(items[0].date)
+    }
+  }, [items, expandedDate])
 
   useEffect(() => {
     if (dateRange?.start && dateRange?.end) {
@@ -170,9 +174,7 @@ export function WorkReportPage() {
           })
         }
         const data = await res.json()
-        console.log('Detail response:', data)
         const rows = data.Response?.rows ?? []
-        console.log('Detail rows:', rows)
         setDetailData(rows)
       } catch (error) {
         console.error('Failed to fetch detail:', error)
@@ -213,10 +215,10 @@ export function WorkReportPage() {
       // 处理数组字段（如 goWorks, offWorks）
       if (Array.isArray(aVal)) aVal = aVal[0]?.time || ''
       if (Array.isArray(bVal)) bVal = bVal[0]?.time || ''
-      // 处理嵌套对象（如 overtime.overTime）
+      // 处理嵌套对象（如 overtime）
       if (sortField === 'overtime') {
-        aVal = typeof aVal === 'object' ? aVal?.overTime : aVal
-        bVal = typeof bVal === 'object' ? bVal?.overTime : bVal
+        aVal = getOvertimeValue(aVal)
+        bVal = getOvertimeValue(bVal)
       }
       if (aVal == null) return 1
       if (bVal == null) return -1
@@ -232,6 +234,16 @@ export function WorkReportPage() {
     if (r >= 80) return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
     if (r >= 50) return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
     return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+  }
+
+  // 安全获取overtime数值
+  const getOvertimeValue = (overtime: unknown): number => {
+    if (typeof overtime === 'number') return overtime
+    if (typeof overtime === 'object' && overtime !== null) {
+      const obj = overtime as Record<string, unknown>
+      if (typeof obj.overTime === 'number') return obj.overTime
+    }
+    return 0
   }
 
   // 按日期分组
@@ -347,7 +359,7 @@ export function WorkReportPage() {
                   {/* 展开详情 */}
                   {isExpanded && (
                     <div className="border-t border-border/20 dark:border-gray-700/50">
-                      <div className="bg-muted/30 dark:bg-gray-900/30 overflow-auto">
+                      <div className="bg-muted/30 dark:bg-gray-900/30">
                         {detailLoading ? (
                           <div className="flex items-center justify-center py-8">
                             <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -357,158 +369,205 @@ export function WorkReportPage() {
                             暂无明细数据
                           </div>
                         ) : (
-                          <table className="w-full text-sm">
-                            <thead>
-                              <tr className="text-xs text-muted-foreground dark:text-gray-400 border-b border-border/20 dark:border-gray-700">
-                                <th
-                                  className="text-left py-2 px-3 font-medium cursor-pointer hover:text-foreground"
-                                  onClick={() => handleSort('userName')}
-                                >
-                                  姓名 {sortField === 'userName' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                </th>
-                                <th className="text-left py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('systemName')}>
-                                  部门 {sortField === 'systemName' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                </th>
-                                {reportType === 'daily' && (
-                                  <>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('goWorks')}>
-                                      上班 {sortField === 'goWorks' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('offWorks')}>
-                                      下班 {sortField === 'offWorks' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('overtime')}>
-                                      加班 {sortField === 'overtime' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('leaderStatus')}>
-                                      查看 {sortField === 'leaderStatus' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('submitTime')}>
-                                      提交时间 {sortField === 'submitTime' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('status')}>
-                                      状态 {sortField === 'status' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                  </>
-                                )}
-                                {reportType === 'weekly' && (
-                                  <>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('goWorkDays')}>
-                                      上班 {sortField === 'goWorkDays' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('outDays')}>
-                                      出差 {sortField === 'outDays' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('leaveDays')}>
-                                      请假 {sortField === 'leaveDays' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('overtime')}>
-                                      加班 {sortField === 'overtime' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('leaderStatus')}>
-                                      查看 {sortField === 'leaderStatus' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('submitTime')}>
-                                      提交时间 {sortField === 'submitTime' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                    <th className="text-center py-2 px-3 font-medium cursor-pointer hover:text-foreground" onClick={() => handleSort('status')}>
-                                      状态 {sortField === 'status' && (sortDirection === 'asc' ? '↑' : '↓')}
-                                    </th>
-                                  </>
-                                )}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {sortedDetailData.map((row, index) => (
-                                <tr
-                                  key={index}
-                                  className="border-b border-border/10 dark:border-gray-700/50 hover:bg-muted/50 dark:hover:bg-gray-700/50"
-                                >
-                                  <td className="py-2 px-3">
-                                    <span className="font-medium dark:text-white">{row.userName || '-'}</span>
-                                  </td>
-                                  <td className="py-2 px-3 text-muted-foreground dark:text-gray-400">
-                                    {row.systemName} · {row.groupName} · {row.className}
-                                  </td>
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                              <thead className="bg-muted/50 dark:bg-gray-900/50 border-b border-border/20 dark:border-gray-700">
+                                <tr>
+                                  <th
+                                    className="px-4 py-3 text-left text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground"
+                                    onClick={() => handleSort('userName')}
+                                  >
+                                    <span className="inline-flex items-center gap-1">
+                                      姓名
+                                      {sortField === 'userName' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                    </span>
+                                  </th>
+                                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('systemName')}>
+                                    <span className="inline-flex items-center gap-1">
+                                      部门
+                                      {sortField === 'systemName' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                    </span>
+                                  </th>
                                   {reportType === 'daily' && (
                                     <>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.goWorks?.[0]?.time || '--:--'}
-                                      </td>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.offWorks?.[0]?.time || '--:--'}
-                                      </td>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.overtime?.overTime > 0 ? row.overtime.overTime : ''}
-                                      </td>
-                                      <td className="py-2 px-3 text-center">
-                                        <span className={cn(
-                                          'px-2 py-0.5 rounded text-xs font-medium',
-                                          row.leaderStatus == '1'
-                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
-                                        )}>
-                                          {row.leaderStatus == '1' ? '已读' : '未读'}
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('goWorks')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          上班
+                                          {sortField === 'goWorks' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
                                         </span>
-                                      </td>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.submitTime ? new Date(row.submitTime * 1000).toLocaleTimeString('zh-CN', { hour12: false }) : '-'}
-                                      </td>
-                                      <td className="py-2 px-3 text-center">
-                                        <span className={cn(
-                                          'px-2 py-0.5 rounded text-xs font-medium',
-                                          row.status == '1'
-                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                            : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                                        )}>
-                                          {row.status == '1' ? '已上报' : '未上报'}
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('offWorks')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          下班
+                                          {sortField === 'offWorks' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
                                         </span>
-                                      </td>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('overtime')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          加班
+                                          {sortField === 'overtime' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('leaderStatus')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          查看
+                                          {sortField === 'leaderStatus' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('submitTime')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          提交时间
+                                          {sortField === 'submitTime' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('status')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          状态
+                                          {sortField === 'status' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
                                     </>
                                   )}
                                   {reportType === 'weekly' && (
                                     <>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.goWorkDays || 0}天
-                                      </td>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.outDays || 0}天
-                                      </td>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.leaveDays || 0}天
-                                      </td>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.overtime || 0}小时
-                                      </td>
-                                      <td className="py-2 px-3 text-center">
-                                        <span className={cn(
-                                          'px-2 py-0.5 rounded text-xs font-medium',
-                                          row.leaderStatus == '1'
-                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                            : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
-                                        )}>
-                                          {row.leaderStatus == '1' ? '已读' : '未读'}
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('goWorkDays')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          上班
+                                          {sortField === 'goWorkDays' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
                                         </span>
-                                      </td>
-                                      <td className="py-2 px-3 text-center font-mono text-muted-foreground dark:text-gray-400">
-                                        {row.submitTime ? new Date(row.submitTime * 1000).toLocaleTimeString('zh-CN', { hour12: false }) : '-'}
-                                      </td>
-                                      <td className="py-2 px-3 text-center">
-                                        <span className={cn(
-                                          'px-2 py-0.5 rounded text-xs font-medium',
-                                          row.status == 1
-                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                            : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
-                                        )}>
-                                          {row.status == 1 ? '已上报' : '未上报'}
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('outDays')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          出差
+                                          {sortField === 'outDays' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
                                         </span>
-                                      </td>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('leaveDays')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          请假
+                                          {sortField === 'leaveDays' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('overtime')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          加班
+                                          {sortField === 'overtime' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('leaderStatus')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          查看
+                                          {sortField === 'leaderStatus' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('submitTime')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          提交时间
+                                          {sortField === 'submitTime' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
+                                      <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground" onClick={() => handleSort('status')}>
+                                        <span className="inline-flex items-center gap-1 justify-center">
+                                          状态
+                                          {sortField === 'status' && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                        </span>
+                                      </th>
                                     </>
                                   )}
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
+                              </thead>
+                              <tbody>
+                                {sortedDetailData.map((row, index) => (
+                                  <tr
+                                    key={index}
+                                    className="border-b border-border/10 dark:border-gray-700/50 hover:bg-muted/30 dark:hover:bg-gray-700/50"
+                                  >
+                                    <td className="px-4 py-3">
+                                      <span className="font-medium text-foreground dark:text-white">{row.userName || '-'}</span>
+                                    </td>
+                                    <td className="px-4 py-3 text-muted-foreground dark:text-gray-400">
+                                      {row.systemName} · {row.groupName} · {row.className}
+                                    </td>
+                                    {reportType === 'daily' && (
+                                      <>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {row.goWorks?.[0]?.time || '--:--'}
+                                        </td>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {row.offWorks?.[0]?.time || '--:--'}
+                                        </td>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {getOvertimeValue(row.overtime) > 0 ? getOvertimeValue(row.overtime) : ''}
+                                        </td>
+                                        <td className="px-4 py-3 text-center">
+                                          <span className={cn(
+                                            'px-2 py-0.5 rounded text-xs font-medium',
+                                            row.leaderStatus == '1'
+                                              ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                              : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
+                                          )}>
+                                            {row.leaderStatus == '1' ? '已读' : '未读'}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {row.submitTime ? new Date(row.submitTime * 1000).toLocaleTimeString('zh-CN', { hour12: false }) : '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-center">
+                                          <span className={cn(
+                                            'px-2 py-0.5 rounded text-xs font-medium',
+                                            row.status == '1'
+                                              ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                              : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                                          )}>
+                                            {row.status == '1' ? '已上报' : '未上报'}
+                                          </span>
+                                        </td>
+                                      </>
+                                    )}
+                                    {reportType === 'weekly' && (
+                                      <>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {row.goWorkDays || 0}天
+                                        </td>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {row.outDays || 0}天
+                                        </td>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {row.leaveDays || 0}天
+                                        </td>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {getOvertimeValue(row.overtime) || 0}小时
+                                        </td>
+                                        <td className="px-4 py-3 text-center">
+                                          <span className={cn(
+                                            'px-2 py-0.5 rounded text-xs font-medium',
+                                            row.leaderStatus == '1'
+                                              ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                              : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'
+                                          )}>
+                                            {row.leaderStatus == '1' ? '已读' : '未读'}
+                                          </span>
+                                        </td>
+                                        <td className="px-4 py-3 text-center font-mono text-muted-foreground dark:text-gray-400">
+                                          {row.submitTime ? new Date(row.submitTime * 1000).toLocaleTimeString('zh-CN', { hour12: false }) : '-'}
+                                        </td>
+                                        <td className="px-4 py-3 text-center">
+                                          <span className={cn(
+                                            'px-2 py-0.5 rounded text-xs font-medium',
+                                            row.status == 1
+                                              ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                              : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                                          )}>
+                                            {row.status == 1 ? '已上报' : '未上报'}
+                                          </span>
+                                        </td>
+                                      </>
+                                    )}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
                         )}
                       </div>
                     </div>
