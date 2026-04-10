@@ -206,12 +206,12 @@ export function OvertimeQueryPage() {
         </div>
       </Card>
 
-      <Card className="overflow-hidden dark:bg-gray-800/50">
+      <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
         {initialLoading ? (
           <div className="flex items-center justify-center py-16"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto bg-white/40 dark:bg-gray-800/40">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-800/80">
@@ -224,7 +224,7 @@ export function OvertimeQueryPage() {
                     <motion.tr key={`${item.order_no}-${i}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: Math.min(i * 0.015, 0.4) }}
                       onClick={() => { setSelectedItem(item); setShowModal(true) }}
-                      className="group bg-white dark:bg-gray-800 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-gray-700 dark:hover:to-gray-700 cursor-pointer transition-all duration-200 border-b border-gray-100 dark:border-gray-700/50 last:border-0"
+                      className="group bg-transparent hover:bg-white/50 dark:hover:bg-gray-700/50 cursor-pointer transition-all duration-200 border-b border-gray-100/30 dark:border-gray-700/20"
                     >
                       <td className="px-4 py-3.5 text-center">
                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-white text-xs font-medium shadow-sm">{item.user_id$$text?.charAt(0) || '-'}</span>
