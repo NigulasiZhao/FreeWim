@@ -4,10 +4,15 @@ import path from 'path'
 
 export default defineConfig({
   plugins: [react()],
+  base: '/views/dashboard/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+  },
+  build: {
+    outDir: path.resolve(__dirname, '../FreeWim/FreeWim/wwwroot/views/dashboard'),
+    emptyOutDir: true,
   },
   server: {
     port: 3000,

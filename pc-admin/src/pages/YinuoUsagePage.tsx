@@ -85,7 +85,7 @@ export function YinuoUsagePage() {
 
   const cols = mode === 'dept' ? deptCols : personCols
   const sortedData = [...data].sort((a, b) => {
-    const v1 = (a as Record<string, unknown>)[sortField] ?? 0, v2 = (b as Record<string, unknown>)[sortField] ?? 0
+    const v1 = (a as unknown as Record<string, unknown>)[sortField] ?? 0, v2 = (b as unknown as Record<string, unknown>)[sortField] ?? 0
     return sortOrder === 'asc' ? (v1 > v2 ? 1 : -1) : (v1 < v2 ? 1 : -1)
   })
 
@@ -111,7 +111,7 @@ export function YinuoUsagePage() {
                       initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.015, 0.4) }}
                       onClick={() => mode === 'dept' && showUser((item as OrgRow).orgId)}
                       className={`bg-transparent hover:bg-white/50 dark:hover:bg-gray-700/50 transition-all duration-200 border-b border-gray-100/30 dark:border-gray-700/20 ${mode === 'dept' ? 'cursor-pointer' : ''}`}>
-                      {cols.map(col => <td key={col.key} className="px-4 py-3.5 text-center">{CellRenderers[col.key] ? CellRenderers[col.key]((item as Record<string, unknown>)[col.key]) : String((item as Record<string, unknown>)[col.key] ?? '-')}</td>)}
+                      {cols.map(col => <td key={col.key} className="px-4 py-3.5 text-center">{CellRenderers[col.key] ? CellRenderers[col.key]((item as unknown as Record<string, unknown>)[col.key]) : String((item as unknown as Record<string, unknown>)[col.key] ?? '-')}</td>)}
                     </motion.tr>
                   ))}
                 </tbody>

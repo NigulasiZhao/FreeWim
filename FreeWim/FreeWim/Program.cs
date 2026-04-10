@@ -143,7 +143,7 @@ app.UseStaticFiles(); // 启用 wwwroot 文件夹
 app.MapGet("/dashboard", async context =>
 {
     context.Response.ContentType = "text/html";
-    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views"), "Dashboard.html"));
+    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views", "dashboard"), "index.html"));
 });
 app.MapGet("/daka", async context =>
 {

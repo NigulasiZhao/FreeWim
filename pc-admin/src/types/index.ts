@@ -116,6 +116,10 @@ export interface WorkReport {
   overtime: { overTime: number }
   leaderStatus: string
   submitTime: number
+  // 周报额外字段
+  goWorkDays?: number
+  outDays?: number
+  leaveDays?: number
 }
 
 // 每日Top20工时数据

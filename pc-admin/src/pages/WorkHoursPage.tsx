@@ -667,7 +667,7 @@ export function WorkHoursPage() {
 function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { dateRange: RangeValue | null; orgName: string; userName: string; onClose: () => void }) {
   const [loading, setLoading] = useState(true)
   const [rawData, setRawData] = useState<{ dates: string[]; data: Record<string, { userName: string; userId: string; orgName: string; workHours: number }[]> } | null>(null)
-  const [isPlaying, setIsPlaying] = useState(true)
+  const [isPlaying] = useState(true)
   const [isFinished, setIsFinished] = useState(false)
   const chartRef = useRef<HTMLDivElement>(null)
   const chartInst = useRef<echarts.ECharts>()
@@ -807,8 +807,6 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
     animationRef.current = requestAnimationFrame(animate)
     return () => { animationRef.current && cancelAnimationFrame(animationRef.current) }
   }, [rawData])
-
-  const handlePlayPause = () => setIsPlaying(prev => !prev)
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>

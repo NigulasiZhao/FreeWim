@@ -83,13 +83,13 @@ const DetailModal = ({ item, onClose }: { item: OvertimeItem; onClose: () => voi
             ['时间范围', formatTime(item.plan_start_time, item.plan_end_time)],
             ['计划时长', `${item.plan_work_overtime_hour || 0} 小时`],
             ['加班事由', item.subject_matter || '无'],
-            ...(item.plan_approval_opinion ? [['审批意见', item.plan_approval_opinion]] : []),
+            ...(item.plan_approval_opinion ? [['审批意见', item.plan_approval_opinion] as [string, string]] : []),
           ]} status={item.plan_is_pass} />
           <InfoCard title="实际执行" color="purple" icon="⏱️" items={item.start_time ? [
             ['实际时间', formatTime(item.start_time, item.end_time)],
-            ['实际时长', `${item.work_overtime_hour || 0} 小时${item.work_overtime_hour_sub > 0 ? ` (核减 ${item.work_overtime_hour_sub}h)` : ''}`],
+            ['实际时长', `${item.work_overtime_hour || 0} 小时${(item.work_overtime_hour_sub ?? 0) > 0 ? ` (核减 ${item.work_overtime_hour_sub}h)` : ''}`],
             ['工作内容', item.real_subject_matter || '无'],
-            ...(item.approval_opinion ? [['审批意见', item.approval_opinion]] : []),
+            ...(item.approval_opinion ? [['审批意见', item.approval_opinion] as [string, string]] : []),
           ] : []} status={item.is_pass} empty={!item.start_time} />
         </div>
       </div>
@@ -97,7 +97,7 @@ const DetailModal = ({ item, onClose }: { item: OvertimeItem; onClose: () => voi
   </motion.div>
 )
 
-const InfoCard = ({ title, color, icon, items, status, empty }: { title: string; color: 'blue' | 'purple'; icon: string; items: [string, string][]; status?: string; empty?: boolean }) => (
+const InfoCard = ({ title, color: _color, icon, items, status, empty }: { title: string; color: 'blue' | 'purple'; icon: string; items: [string, string][]; status?: string; empty?: boolean }) => (
   <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm">
     <h3 className="text-sm font-light tracking-wide text-gray-600 dark:text-gray-300 mb-4 flex items-center gap-2">
       <span>{icon}</span>{title}
@@ -156,7 +156,7 @@ export function OvertimeQueryPage() {
         index: currentPage, size: rows,
         startDate: fmt(range?.start), endDate: fmt(range?.end),
         departmentName: orgName || undefined, applicantName: applicant || undefined, status: status || undefined
-      }) as { rows: OvertimeItem[] }
+      }) as unknown as { rows: OvertimeItem[] }
       const list = res.rows || []
       setData(isReset ? list : prev => [...prev, ...list])
       isReset ? setPage(2) : setPage(p => p + 1)
@@ -247,7 +247,7 @@ export function OvertimeQueryPage() {
                         {item.work_overtime_hour ? (
                           <div>
                             <span className="inline-block min-w-[2rem] px-2 py-1 rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 font-mono text-sm font-light">{item.work_overtime_hour}</span>
-                            {item.work_overtime_hour_sub > 0 && <div className="text-xs font-light text-red-500 mt-0.5">减{item.work_overtime_hour_sub}</div>}
+                            {(item.work_overtime_hour_sub ?? 0) > 0 && <div className="text-xs font-light text-red-500 mt-0.5">减{item.work_overtime_hour_sub}</div>}
                           </div>
                         ) : <span className="text-gray-300 dark:text-gray-600">-</span>}
                       </td>

@@ -16,6 +16,7 @@ export default function App() {
   return (
     <MainLayout>
       <Routes>
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/" element={<DashboardPage />} />
         <Route path="/work-hours" element={<WorkHoursPage />} />
         <Route path="/dayreport" element={<WorkReportPage />} />

@@ -90,7 +90,7 @@ const DetailModal = ({ item, onClose }: { item: LeaveItem; onClose: () => void }
   </motion.div>
 )
 
-const InfoCard = ({ title, color, icon, items, status }: { title: string; color: string; icon: string; items: [string, string][]; status?: string }) => (
+const InfoCard = ({ title, color: _color, icon, items, status }: { title: string; color: string; icon: string; items: [string, string][]; status?: string }) => (
   <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm">
     <h3 className="text-sm font-light tracking-wide text-gray-600 dark:text-gray-300 mb-4 flex items-center gap-2">
       <span>{icon}</span>{title}
@@ -142,7 +142,7 @@ export function LeaveQueryPage() {
         index: currentPage, size: rows,
         startDate: fmt(range?.start), endDate: fmt(range?.end),
         departmentName: orgName || undefined, applicantName: applicant || undefined, status: status || undefined
-      }) as { rows: LeaveItem[] }
+      }) as unknown as { rows: LeaveItem[] }
       const list = res.rows || []
       setData(isReset ? list : prev => [...prev, ...list])
       isReset ? setPage(2) : setPage(p => p + 1)
