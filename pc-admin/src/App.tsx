@@ -3,6 +3,7 @@ import { MainLayout } from '@/layouts/MainLayout'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { WorkHoursPage } from '@/pages/WorkHoursPage'
 import { WorkReportPage } from '@/pages/WorkReportPage'
+import { OvertimeQueryPage } from '@/pages/OvertimeQueryPage'
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -45,7 +46,7 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/work-hours" element={<WorkHoursPage />} />
         <Route path="/dayreport" element={<WorkReportPage />} />
-        <Route path="/overtime" element={<PlaceholderPage title="加班申请查询" />} />
+        <Route path="/overtime" element={<OvertimeQueryPage />} />
         <Route path="/leave" element={<PlaceholderPage title="调休申请查询" />} />
         <Route path="/abnormal" element={<PlaceholderPage title="考勤异常汇总" />} />
         <Route path="/week-overtime" element={<PlaceholderPage title="周末加班统计" />} />
