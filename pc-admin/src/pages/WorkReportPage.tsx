@@ -80,8 +80,22 @@ const sortData = (data: DetailItem[], field: string, direction: 'asc' | 'desc'):
 const DAILY_COLUMNS: ColumnDef[] = [
   { key: 'userName', label: '姓名', align: 'left', sortable: true },
   { key: 'systemName', label: '部门', align: 'left', sortable: true },
-  { key: 'goWorks', label: '上班', align: 'center', sortable: true, render: (r) => r.goWorks?.[0]?.time || '--:--' },
-  { key: 'offWorks', label: '下班', align: 'center', sortable: true, render: (r) => r.offWorks?.[0]?.time || '--:--' },
+  { key: 'goWorks', label: '上班', align: 'center', sortable: true, render: (r) => {
+    const time = r.goWorks?.[0]?.time || '--:--'
+    const status = r.goWorks?.[0]?.clockInStatusName
+    if (status && status !== '正常') {
+      return <span className="font-mono">{time}<span className="ml-1 text-xs text-yellow-600 dark:text-yellow-400">{status}</span></span>
+    }
+    return <span className="font-mono">{time}</span>
+  }},
+  { key: 'offWorks', label: '下班', align: 'center', sortable: true, render: (r) => {
+    const time = r.offWorks?.[0]?.time || '--:--'
+    const status = r.offWorks?.[0]?.clockInStatusName
+    if (status && status !== '正常') {
+      return <span className="font-mono">{time}<span className="ml-1 text-xs text-yellow-600 dark:text-yellow-400">{status}</span></span>
+    }
+    return <span className="font-mono">{time}</span>
+  }},
   { key: 'overtime', label: '加班', align: 'center', sortable: true, render: (r) => getOvertimeValue(r.overtime) || '' },
   { key: 'leaderStatus', label: '查看', align: 'center', sortable: true, render: (r) => (
     <span className={cn('px-2 py-0.5 rounded text-xs font-medium', r.leaderStatus == '1' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400')}>
