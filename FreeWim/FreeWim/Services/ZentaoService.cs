@@ -165,7 +165,7 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
                     var getResponse = httpHelper.PostAsync(zentaoInfo.Url + $"/api.php/v1/tasks/{task.Id}/finish", new
                     {
                         currentConsumed = task.TimeConsuming,
-                        assignedTo = "",
+                        assignedTo = task.OpenedBy,
                         realStarted = task.StartTime.ToString("yyyy-MM-dd HH:mm:ss"),
                         finishedDate = task.EndTime.ToString("yyyy-MM-dd HH:mm:ss"),
                         comment = "任务完成"
@@ -225,7 +225,7 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
         if (registerhours == null) return result;
         totalHours -= registerhours.Value;
         var tasks = dbConnection
-            .Query<TaskItem>($@"select id,timeleft from public.zentaotask where (taskstatus ='wait' or taskstatus = 'doing') and to_char(eststarted,'yyyy-MM-dd') = '{startDate:yyyy-MM-dd}'").ToList();
+            .Query<TaskItem>($@"select id,timeleft,openedby from public.zentaotask where (taskstatus ='wait' or taskstatus = 'doing') and to_char(eststarted,'yyyy-MM-dd') = '{startDate:yyyy-MM-dd}'").ToList();
         var current = new DateTime(startDate.Year, startDate.Month, startDate.Day, 8, 30, 0);
 
         foreach (var task in tasks)
@@ -234,7 +234,8 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
             {
                 Id = task.Id,
                 Timeleft = task.Timeleft,
-                StartTime = current
+                StartTime = current,
+                OpenedBy = task.OpenedBy
             };
 
             double timeAllocated = 0;

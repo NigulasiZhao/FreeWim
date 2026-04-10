@@ -7,6 +7,7 @@ public class TaskItem
     public double TimeConsuming { get; set; }
     public DateTime StartTime { get; set; }
     public DateTime EndTime { get; set; }
+    public string OpenedBy { get; set; }
 }
 
 public class FinishZentaoTaskResponse
