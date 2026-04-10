@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { Search, ChevronDown, ChevronUp, Loader2, FileText } from 'lucide-react'
 import { Card } from '@/components/ui/card'
@@ -36,6 +36,8 @@ export function WorkReportPage() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
 
   const [dateRange, setDateRange] = useState<RangeValue | null>(null)
+  const shouldAutoExpand = useRef(false)
+  const currentDetailItem = useRef<AggregatedItem | null>(null)
 
   const getYearStart = () => {
     const d = new Date()
@@ -135,26 +137,33 @@ export function WorkReportPage() {
     setExpandedDate(null)
     setDetailData([])
     setItems([])
+    setSortField(null)
+    setSortDirection('asc')
+    shouldAutoExpand.current = true
+    currentDetailItem.current = null
   }, [reportType])
 
   // items 加载完成后默认展开第一行
   useEffect(() => {
-    if (items.length > 0 && !expandedDate) {
-      setExpandedDate(items[0].date)
+    if (items.length > 0 && shouldAutoExpand.current) {
+      const firstItem = items[0]
+      setExpandedDate(firstItem.date)
+      currentDetailItem.current = firstItem
+      shouldAutoExpand.current = false
     }
-  }, [items, expandedDate])
+  }, [items])
 
   useEffect(() => {
     if (dateRange?.start && dateRange?.end) {
+      shouldAutoExpand.current = true
       fetchData()
     }
   }, [dateRange, reportType])
 
   // 监听 expandedDate 变化，自动获取明细数据
   useEffect(() => {
-    if (!expandedDate || items.length === 0) return
-    const item = items.find(i => i.date === expandedDate)
-    if (!item) return
+    if (!expandedDate || !currentDetailItem.current) return
+    const item = currentDetailItem.current
 
     const fetchDetail = async () => {
       setDetailLoading(true)
@@ -183,18 +192,23 @@ export function WorkReportPage() {
       }
     }
     fetchDetail()
-  }, [expandedDate, items, reportType])
+  }, [expandedDate, reportType])
 
   const handleSearch = () => {
-    fetchData()
+    if (!dateRange?.start || !dateRange?.end) return
+    shouldAutoExpand.current = true
+    // 强制触发 dateRange 变化以执行搜索
+    setDateRange({ ...dateRange })
   }
 
   const toggleExpand = (item: AggregatedItem) => {
     if (expandedDate === item.date) {
       setExpandedDate(null)
       setDetailData([])
+      currentDetailItem.current = null
     } else {
       setExpandedDate(item.date)
+      currentDetailItem.current = item
     }
   }
 
@@ -222,6 +236,13 @@ export function WorkReportPage() {
       }
       if (aVal == null) return 1
       if (bVal == null) return -1
+      // 字符串使用 localeCompare
+      if (typeof aVal === 'string' && typeof bVal === 'string') {
+        return sortDirection === 'asc'
+          ? aVal.localeCompare(bVal, 'zh-CN')
+          : bVal.localeCompare(aVal, 'zh-CN')
+      }
+      // 数字比较
       if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1
       if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1
       return 0
