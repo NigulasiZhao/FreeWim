@@ -78,13 +78,18 @@ const sortData = (data: DetailItem[], field: string, direction: 'asc' | 'desc'):
 
 // ============= 列配置 =============
 const DAILY_COLUMNS: ColumnDef[] = [
-  { key: 'userName', label: '姓名', align: 'left', sortable: true },
-  { key: 'systemName', label: '部门', align: 'left', sortable: true },
+  { key: 'userName', label: '姓名', align: 'center', sortable: true },
+  { key: 'systemName', label: '部门', align: 'center', sortable: true },
   { key: 'goWorks', label: '上班', align: 'center', sortable: true, render: (r) => {
     const time = r.goWorks?.[0]?.time || '--:--'
     const status = r.goWorks?.[0]?.clockInStatusName
     if (status && status !== '正常') {
-      return <span className="font-mono">{time}<span className="ml-1 text-xs text-yellow-600 dark:text-yellow-400">{status}</span></span>
+      return (
+        <span className="inline-flex items-center gap-1">
+          <span className="font-mono">{time}</span>
+          <span className="px-1 py-0.5 rounded bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 text-xs whitespace-nowrap">{status}</span>
+        </span>
+      )
     }
     return <span className="font-mono">{time}</span>
   }},
@@ -92,7 +97,12 @@ const DAILY_COLUMNS: ColumnDef[] = [
     const time = r.offWorks?.[0]?.time || '--:--'
     const status = r.offWorks?.[0]?.clockInStatusName
     if (status && status !== '正常') {
-      return <span className="font-mono">{time}<span className="ml-1 text-xs text-yellow-600 dark:text-yellow-400">{status}</span></span>
+      return (
+        <span className="inline-flex items-center gap-1">
+          <span className="font-mono">{time}</span>
+          <span className="px-1 py-0.5 rounded bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 text-xs whitespace-nowrap">{status}</span>
+        </span>
+      )
     }
     return <span className="font-mono">{time}</span>
   }},
@@ -111,8 +121,8 @@ const DAILY_COLUMNS: ColumnDef[] = [
 ]
 
 const WEEKLY_COLUMNS: ColumnDef[] = [
-  { key: 'userName', label: '姓名', align: 'left', sortable: true },
-  { key: 'systemName', label: '部门', align: 'left', sortable: true },
+  { key: 'userName', label: '姓名', align: 'center', sortable: true },
+  { key: 'systemName', label: '部门', align: 'center', sortable: true },
   { key: 'goWorkDays', label: '上班', align: 'center', sortable: true, render: (r) => `${r.goWorkDays || 0}天` },
   { key: 'outDays', label: '出差', align: 'center', sortable: true, render: (r) => `${r.outDays || 0}天` },
   { key: 'leaveDays', label: '请假', align: 'center', sortable: true, render: (r) => `${r.leaveDays || 0}天` },
@@ -403,7 +413,7 @@ export function WorkReportPage() {
 
                   {/* 明细 */}
                   {isExpanded && (
-                    <div className="bg-muted/30 dark:bg-gray-900/30">
+                    <div className="border-t border-border/20 dark:border-gray-700/50">
                       {detailLoading ? (
                         <div className="flex items-center justify-center p-8">
                           <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -411,46 +421,46 @@ export function WorkReportPage() {
                       ) : sortedDetailData.length === 0 ? (
                         <div className="text-center p-8 text-sm text-muted-foreground dark:text-gray-400">暂无明细数据</div>
                       ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-sm">
-                            <thead className="bg-muted/50 dark:bg-gray-900/50 border-b border-border/20 dark:border-gray-700">
-                              <tr>
-                                {columns.map(col => (
-                                  <th
-                                    key={col.key}
-                                    onClick={() => col.sortable && handleSort(col.key)}
-                                    className={cn(
-                                      'px-4 py-3 text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground',
-                                      col.align === 'center' ? 'text-center' : 'text-left'
-                                    )}
-                                  >
-                                    <span className={cn('inline-flex items-center gap-1', col.align === 'center' && 'justify-center')}>
-                                      {col.label}
-                                      {sortField === col.key && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
-                                    </span>
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {sortedDetailData.map((row, i) => (
-                                <motion.tr
-                                  key={i}
-                                  initial={{ opacity: 0, y: 10 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  transition={{ delay: i * 0.02 }}
-                                  className="border-b border-border/10 dark:border-gray-700/50 hover:bg-muted/30 dark:hover:bg-gray-700/50"
+                        <table className="w-full text-sm">
+                          <thead className="bg-muted/50 dark:bg-gray-900/50 border-b border-border/20 dark:border-gray-700">
+                            <tr>
+                              {columns.map(col => (
+                                <th
+                                  key={col.key}
+                                  onClick={() => col.sortable && handleSort(col.key)}
+                                  className={cn(
+                                    'px-4 py-3 text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-foreground whitespace-nowrap',
+                                    col.align === 'center' ? 'text-center' : 'text-left'
+                                  )}
                                 >
-                                  {columns.map(col => (
-                                    <td key={col.key} className={cn('px-4 py-3', col.align === 'center' ? 'text-center font-mono text-muted-foreground dark:text-gray-400' : 'text-foreground dark:text-gray-200')}>
-                                      {col.render ? col.render(row, reportType) : (row as Record<string, unknown>)[col.key] as string || '-'}
-                                    </td>
-                                  ))}
-                                </motion.tr>
+                                  <span className={cn('inline-flex items-center gap-1', col.align === 'center' && 'justify-center')}>
+                                    {col.label}
+                                    {sortField === col.key && (sortDirection === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
+                                  </span>
+                                </th>
                               ))}
-                            </tbody>
-                          </table>
-                        </div>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/10 dark:divide-gray-700/50">
+                            {sortedDetailData.map((row, i) => (
+                              <motion.tr
+                                key={i}
+                                initial={{ opacity: 0, y: 5 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{ delay: i * 0.015 }}
+                                className="hover:bg-muted/30 dark:hover:bg-gray-700/30"
+                              >
+                                {columns.map(col => (
+                                  <td key={col.key} className="px-4 py-2.5 text-center text-muted-foreground dark:text-gray-400">
+                                    {col.render ? col.render(row, reportType) : (
+                                      <span>{(row as Record<string, unknown>)[col.key] as string || '-'}</span>
+                                    )}
+                                  </td>
+                                ))}
+                              </motion.tr>
+                            ))}
+                          </tbody>
+                        </table>
                       )}
                     </div>
                   )}
