@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import { MainLayout } from '@/layouts/MainLayout'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { WorkHoursPage } from '@/pages/WorkHoursPage'
+import { WorkReportPage } from '@/pages/WorkReportPage'
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -43,7 +44,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/work-hours" element={<WorkHoursPage />} />
-        <Route path="/dayreport" element={<PlaceholderPage title="工作报告统计" />} />
+        <Route path="/dayreport" element={<WorkReportPage />} />
         <Route path="/overtime" element={<PlaceholderPage title="加班申请查询" />} />
         <Route path="/leave" element={<PlaceholderPage title="调休申请查询" />} />
         <Route path="/abnormal" element={<PlaceholderPage title="考勤异常汇总" />} />
