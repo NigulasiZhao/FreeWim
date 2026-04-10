@@ -18,11 +18,10 @@ yarn-error.log*
 .vscode
 .vs
 .claude
+.github
 
 #upload  directories and files
-GisPlateformV2.0/GISServerForCore2.0/Export/
-GisPlateformV2.0/GISServerForCore2.0/uploadFile/
-GisPlateformV2.0/GISServerForCore2.0/tempDir/
+openspec/
 
 *.ntvs*
 *.njsproj

@@ -1017,6 +1017,21 @@ ORDER BY attendancedate";
 
         var result = dbConnection.Query<(string Month, double TotalHours, double OvertimeHours)>(sql);
 
+        // 每日工时和加班数据（近一年）
+        var sqlDailyData = @"
+            SELECT
+                TO_CHAR(attendancedate, 'MM.DD') AS DayLabel,
+                TO_CHAR(attendancedate, 'YYYY-MM-DD') AS FullDate,
+                COALESCE(SUM(workhours), 0) AS TotalHours,
+                COALESCE(SUM(CASE when checkinrule <> '休息' AND workhours > 7.5 THEN workhours - 7.5 WHEN checkinrule = '休息' then workhours ELSE 0 END), 0) AS OvertimeHours
+            FROM attendancerecordday
+            WHERE attendancedate >= CURRENT_DATE - INTERVAL '1 year'
+              AND attendancedate < CURRENT_DATE + INTERVAL '1 day'
+            GROUP BY TO_CHAR(attendancedate, 'MM.DD'), TO_CHAR(attendancedate, 'YYYY-MM-DD')
+            ORDER BY FullDate";
+
+        var dailyData = dbConnection.Query<(string DayLabel, string FullDate, double TotalHours, double OvertimeHours)>(sqlDailyData).ToList();
+
         var sqlCheckIn = @"SELECT
     TO_CHAR(attendancedate::date, 'MM.DD') AS DayLabel,
     TO_CHAR(MIN(clockintime), 'HH24:MI') AS CheckInTime
@@ -1306,6 +1321,13 @@ limit 10;";
                 totals = result.Select(r => r.TotalHours).ToList(),
                 overtimes = result.Select(r => r.OvertimeHours).ToList()
             },
+            dailyData = new
+            {
+                dates = dailyData.Select(d => d.DayLabel).ToList(),
+                totals = dailyData.Select(d => d.TotalHours).ToList(),
+                overtimes = dailyData.Select(d => d.OvertimeHours).ToList(),
+                fullDates = dailyData.Select(d => d.FullDate).ToList()
+            },
             checkIn = new
             {
                 dates = checkIns.Select(c => c.DayLabel).ToList(),
@@ -1327,6 +1349,105 @@ limit 10;";
             yearlyCompare,
             punchHeatmap
         };
+    }
+
+    /// <summary>
+    /// <summary>
+    /// 获取每日累计Top20工时数据（用于动态图表）
+    /// 返回每天累计到当天的工时，用于累加动画
+    /// </summary>
+    /// <param name="startTime">开始日期</param>
+    /// <param name="endTime">结束日期</param>
+    /// <param name="orgName">部门名称（可选）</param>
+    /// <returns>每日累计工时数据</returns>
+    public object GetDailyTop20WorkHours(string startTime, string endTime, string? orgName = null)
+    {
+        using IDbConnection dbConnection = new MySqlConnection(configuration["OAConnection"]);
+
+        // 限制日期范围最大1年
+        var start = DateTime.Parse(startTime);
+        var end = DateTime.Parse(endTime);
+        if ((end - start).TotalDays > 365)
+        {
+            end = start.AddYears(1);
+        }
+
+        // 查询所有人员每天的工时
+        var sql = @"
+            SELECT
+                clock_in_date AS WorkDate,
+                user_name AS UserName,
+                user_id AS UserId,
+                org_name AS OrgName,
+                work_hours AS WorkHours
+            FROM hd_oa.oa_user_clock_in_record
+            WHERE clock_in_date BETWEEN @startTime AND @endTime
+              AND work_hours > 0";
+
+        object parameters;
+        if (!string.IsNullOrEmpty(orgName))
+        {
+            sql += " AND org_name LIKE @orgName";
+            parameters = new { startTime, endTime = end.ToString("yyyy-MM-dd"), orgName = $"%{orgName}%" };
+        }
+        else
+        {
+            parameters = new { startTime, endTime = end.ToString("yyyy-MM-dd") };
+        }
+
+        sql += " ORDER BY clock_in_date, user_id, work_hours DESC";
+
+        var rawData = dbConnection.Query<(string WorkDate, string UserName, string UserId, string OrgName, double WorkHours)>(
+            sql, parameters);
+
+        // 按日期分组（预计算，提高性能）
+        var groupedByDate = rawData
+            .GroupBy(r => r.WorkDate)
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var dates = groupedByDate.Keys.OrderBy(d => d).ToList();
+
+        // 构建每日累计数据
+        var cumulativeData = new Dictionary<string, List<object>>();
+        var userInfo = new Dictionary<string, (string UserName, string OrgName)>(); // userId -> info
+        var userCumulative = new Dictionary<string, double>(); // userId -> 累计工时
+
+        foreach (var date in dates)
+        {
+            var dayData = groupedByDate[date];
+
+            // 累加到每个用户的累计值
+            foreach (var item in dayData)
+            {
+                if (!userCumulative.ContainsKey(item.UserId))
+                {
+                    userCumulative[item.UserId] = 0;
+                    userInfo[item.UserId] = (item.UserName, item.OrgName);
+                }
+                userCumulative[item.UserId] += item.WorkHours;
+            }
+
+            // 保存当天的累计数据（Top20）
+            var top20 = userCumulative
+                .OrderByDescending(kv => kv.Value)
+                .Take(20)
+                .Select(kv => {
+                    var info = userInfo[kv.Key];
+                    return (object)new
+                    {
+                        userName = info.UserName,
+                        userId = kv.Key,
+                        orgName = info.OrgName,
+                        workHours = Math.Round(kv.Value, 1)
+                    };
+                })
+                .ToList();
+
+            cumulativeData[date] = top20;
+        }
+
+        return new { dates, data = cumulativeData };
     }
 
     /// <summary>

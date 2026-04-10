@@ -661,4 +661,38 @@ public class PmisAndZentaoController(
         var result = postResponse.Content.ReadAsStringAsync().Result;
         return Results.Content(result, "application/json");
     }
+
+    /// <summary>
+    /// 获取PMIS工时统计数据
+    /// </summary>
+    /// <returns></returns>
+    [Tags("PMIS")]
+    [EndpointSummary("获取PMIS工时统计数据")]
+    [HttpPost]
+    public IResult QueryPmisWorkTime([FromBody] QueryPmisWorkTimeInput input)
+    {
+        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+        var targetUrl = pmisInfo.Url.TrimEnd('/') + "/hd-oa/api/oaStatistics/queryWebRangeTotalList";
+        var httpHelper = new HttpRequestHelper();
+        var postResponse = httpHelper.PostAsync(targetUrl, new
+            {
+                index = 1,
+                size = 1000,
+                conditions = Array.Empty<object>(),
+                order = new[] { new { Field = input.OrderField ?? "workTime" } },
+                data = new
+                {
+                    type = "",
+                    groupIds = input.GroupIds ?? new[] { "67" },
+                    checkIds = input.CheckIds ?? new[] { 433 },
+                    startDate = input.StartDate,
+                    endDate = input.EndDate
+                }
+            },
+            new Dictionary<string, string> { { "uniwater_utoken", tokenService.GetAdminTokenAsync() ?? string.Empty } })
+            .Result;
+
+        var result = postResponse.Content.ReadAsStringAsync().Result;
+        return Results.Content(result, "application/json");
+    }
 }

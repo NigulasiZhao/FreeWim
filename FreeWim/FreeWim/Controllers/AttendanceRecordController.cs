@@ -438,4 +438,13 @@ public class AttendanceRecordController(
         var result = attendanceService.GetUserClockInDetails(input);
         return Json(result);
     }
+
+    [Tags("考勤")]
+    [EndpointSummary("每日Top20工时数据")]
+    [HttpGet]
+    public ActionResult GetDailyTop20WorkHours(string startTime, string endTime, string? orgName = null)
+    {
+        var result = attendanceService.GetDailyTop20WorkHours(startTime, endTime, orgName);
+        return Json(new { ret = 0, data = result });
+    }
 }

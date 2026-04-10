@@ -320,18 +320,18 @@ export function WorkHoursPage() {
                     {useAdvanced ? (
                       // 高级模式表头
                       <>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">排名</th>
-                        <th className="px-3 py-3 text-left text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">姓名</th>
-                        <th className="px-3 py-3 text-left text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">部门</th>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">出差天数</th>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">请假天数</th>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">调休天数</th>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">实际出勤天数</th>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">非周末加班</th>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">周末加班</th>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">加班时长</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">排名</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">姓名</th>
+                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">部门</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">出差天数</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">请假天数</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">调休天数</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">实际出勤天数</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">非周末加班</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">周末加班</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">加班时长</th>
                         <th
-                          className="px-3 py-3 text-right text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-primary"
+                          className="px-4 py-3 text-right text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase cursor-pointer hover:text-primary"
                           onClick={() => handleSort('totalWorkHours')}
                         >
                           <span className="inline-flex items-center gap-1">
@@ -339,7 +339,7 @@ export function WorkHoursPage() {
                             {order === 'totalWorkHours' && (sort === 'desc' ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />)}
                           </span>
                         </th>
-                        <th className="px-3 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">日均工时</th>
+                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase">日均工时</th>
                       </>
                     ) : (
                       // 普通模式表头
@@ -385,9 +385,9 @@ export function WorkHoursPage() {
                         className="border-b border-border/10 dark:border-gray-700/50 hover:bg-muted/30 dark:hover:bg-gray-700/50 cursor-pointer"
                         onClick={() => fetchUserDetails(item.userId, item.userName)}
                       >
-                        <td className="px-3 py-2 text-center">
+                        <td className="px-4 py-3 text-center">
                           <span className={cn(
-                            'inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold',
+                            'inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold',
                             index === 0 && 'bg-gradient-to-br from-yellow-400 to-orange-500 text-white shadow-lg',
                             index === 1 && 'bg-gradient-to-br from-gray-300 to-gray-400 text-white',
                             index === 2 && 'bg-gradient-to-br from-amber-600 to-amber-700 text-white',
@@ -396,19 +396,19 @@ export function WorkHoursPage() {
                             {index + 1}
                           </span>
                         </td>
-                        <td className="px-3 py-2 font-medium dark:text-white text-sm">{item.userName}</td>
-                        <td className="px-3 py-2 text-muted-foreground dark:text-gray-400 text-sm">{item.orgName || '-'}</td>
-                        <td className="px-3 py-2 text-center text-sm dark:text-gray-300">{item.outDays ?? 0}</td>
-                        <td className="px-3 py-2 text-center text-sm dark:text-gray-300">{item.generalLeaveDays ?? 0}</td>
-                        <td className="px-3 py-2 text-center text-sm dark:text-gray-300">{item.offsetLeaveDays ?? 0}</td>
-                        <td className="px-3 py-2 text-center text-sm dark:text-gray-300">{item.actualAttendanceDays ?? 0}</td>
-                        <td className="px-3 py-2 text-center text-sm dark:text-purple-400">{formatNumber(item.delayOvertimeHours ?? 0, 1)}</td>
-                        <td className="px-3 py-2 text-center text-sm dark:text-purple-400">{formatNumber(item.weekendOvertimeHours ?? 0, 1)}</td>
-                        <td className="px-3 py-2 text-center text-sm dark:text-purple-400">{formatNumber(item.totalOvertimeHours ?? 0, 1)}</td>
-                        <td className="px-3 py-2 text-right font-mono font-bold text-blue-600 dark:text-blue-400 text-sm">
+                        <td className="px-4 py-3 font-medium dark:text-white">{item.userName}</td>
+                        <td className="px-4 py-3 text-muted-foreground dark:text-gray-400">{item.orgName || '-'}</td>
+                        <td className="px-4 py-3 text-center dark:text-gray-300">{item.outDays ?? 0}</td>
+                        <td className="px-4 py-3 text-center dark:text-gray-300">{item.generalLeaveDays ?? 0}</td>
+                        <td className="px-4 py-3 text-center dark:text-gray-300">{item.offsetLeaveDays ?? 0}</td>
+                        <td className="px-4 py-3 text-center dark:text-gray-300">{item.actualAttendanceDays ?? 0}</td>
+                        <td className="px-4 py-3 text-center dark:text-purple-400">{formatNumber(item.delayOvertimeHours ?? 0, 1)}</td>
+                        <td className="px-4 py-3 text-center dark:text-purple-400">{formatNumber(item.weekendOvertimeHours ?? 0, 1)}</td>
+                        <td className="px-4 py-3 text-center dark:text-purple-400">{formatNumber(item.totalOvertimeHours ?? 0, 1)}</td>
+                        <td className="px-4 py-3 text-right font-mono font-bold text-blue-600 dark:text-blue-400">
                           {formatNumber(item.totalActualWorkHours ?? 0, 1)}
                         </td>
-                        <td className="px-3 py-2 text-center text-sm dark:text-gray-300">
+                        <td className="px-4 py-3 text-center dark:text-gray-300">
                           {formatNumber(item.dailyAvgWorkHours ?? 0, 1)}
                         </td>
                       </motion.tr>
@@ -723,7 +723,7 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
 
     const firstDate = rawData.dates[0]
     const firstDayData = rawData.data[firstDate] || []
-    const sortedData = [...firstDayData].sort((a, b) => b.workHours - a.workHours).slice(0, 20)
+    const sortedData = [...firstDayData].sort((a, b) => b.workHours - a.workHours).slice(0, 15)
 
     currentValuesRef.current = sortedData.map(() => 0)
     targetValuesRef.current = sortedData.map(d => d.workHours)
@@ -742,7 +742,7 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
       yAxis: {
         type: 'category', data: namesRef.current, inverse: true,
         animationDuration: 300, animationDurationUpdate: 500,
-        max: 19,
+        max: 14,
         axisLine: { lineStyle: { color: '#D1D5DB' } },
         axisLabel: { color: '#6B7280' }
       },
@@ -770,26 +770,26 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
       const nextIdx = idx + 1
       const nextDate = rawData.dates[nextIdx]
       const nextDayData = rawData.data[nextDate] || []
-      const nextSorted = [...nextDayData].sort((a, b) => b.workHours - a.workHours).slice(0, 20)
+      const nextSorted = [...nextDayData].sort((a, b) => b.workHours - a.workHours).slice(0, 15)
       const nextNames = nextSorted.map(d => d.userName)
       const nextValues = nextSorted.map(d => d.workHours)
 
       namesRef.current = nextNames
 
-      // 确保数组长度固定为20
-      while (targetValuesRef.current.length < 20) targetValuesRef.current.push(0)
-      while (currentValuesRef.current.length < 20) currentValuesRef.current.push(0)
+      // 确保数组长度固定为15
+      while (targetValuesRef.current.length < 15) targetValuesRef.current.push(0)
+      while (currentValuesRef.current.length < 15) currentValuesRef.current.push(0)
 
       // 更新目标值
-      const maxLen = Math.min(nextValues.length, 20)
-      for (let i = 0; i < 20; i++) {
+      const maxLen = Math.min(nextValues.length, 15)
+      for (let i = 0; i < 15; i++) {
         targetValuesRef.current[i] = i < maxLen ? nextValues[i] : 0
       }
 
       // 插值动画
       const lerpFactor = 0.08
       let hasMoved = false
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 15; i++) {
         const diff = targetValuesRef.current[i] - currentValuesRef.current[i]
         if (Math.abs(diff) > 0.1) {
           currentValuesRef.current[i] += diff * lerpFactor
@@ -813,7 +813,7 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden"
+        className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden"
         onClick={e => e.stopPropagation()}>
         <div className="p-4 border-b border-border/20 dark:border-gray-700 flex items-center justify-between">
           <h3 className="font-bold dark:text-white">工时动态排名 - 数据演示</h3>
@@ -825,16 +825,13 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
         </div>
         <div className="p-4">
           {loading ? (
-            <div className="flex items-center justify-center h-[400px]"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+            <div className="flex items-center justify-center h-[500px]"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
           ) : rawData && rawData.dates.length > 0 ? (
             <>
-              <div className="flex items-center justify-center gap-4 mb-4">
-                {!isFinished && <Button onClick={handlePlayPause} size="sm" variant="outline" className="h-8">{isPlaying ? '暂停' : '播放'}</Button>}
-              </div>
-              <div ref={chartRef} className="h-[400px]" />
+              <div ref={chartRef} className="h-[500px]" />
             </>
           ) : (
-            <div className="flex items-center justify-center h-[400px] text-muted-foreground dark:text-gray-400">暂无数据</div>
+            <div className="flex items-center justify-center h-[500px] text-muted-foreground dark:text-gray-400">暂无数据</div>
           )}
         </div>
       </motion.div>

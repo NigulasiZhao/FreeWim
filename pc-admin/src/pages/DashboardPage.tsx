@@ -332,41 +332,47 @@ export function DashboardPage() {
       })
     }
 
-    // 加班工时分布散点图
+    // 整体工时分布散点图
     if (scatterChartRef.current && data.dailyData) {
       scatterChartInst.current?.dispose()
       scatterChartInst.current = echarts.init(scatterChartRef.current)
-      const scatterData = data.dailyData.dates.map((date, i) => [
-        data.dailyData.totals[i] || 0,
-        data.dailyData.overtimes[i] || 0,
-        date,
-        data.dailyData.fullDates?.[i] || date
-      ])
+      // 过滤掉工时为0的数据
+      const filteredData = data.dailyData.dates
+        .map((date, i) => ({
+          date,
+          total: data.dailyData.totals[i] || 0,
+          fullDate: data.dailyData.fullDates?.[i] || date
+        }))
+        .filter(d => d.total > 0)
+
+      const scatterData = filteredData.map(d => [d.date, d.total])
+      const fullDates = filteredData.map(d => d.fullDate)
+
       scatterChartInst.current.setOption({
         tooltip: {
           trigger: 'item',
-          axisPointer: {
-            type: 'cross'
-          },
           formatter: (params: any) => {
-            const fullDate = params.value[3] || params.value[2]
-            return `${fullDate}<br/>工时: ${params.value[0].toFixed(1)}h<br/>加班: ${params.value[1].toFixed(1)}h`
+            const fullDate = fullDates[params.dataIndex] || params.value[0]
+            return `${fullDate}<br/>工时: ${params.value[1].toFixed(1)}h`
           }
         },
         xAxis: {
-          type: 'value',
-          name: '工时(h)',
+          type: 'category',
+          name: '日期',
           nameLocation: 'middle',
           nameGap: 25,
-          splitLine: { lineStyle: { type: 'dashed', color: '#E5E7EB' } },
+          data: filteredData.map(d => d.date),
           axisLine: { lineStyle: { color: '#D1D5DB' } },
-          axisLabel: { color: '#6B7280' }
+          axisLabel: { color: '#6B7280', rotate: 45, interval: Math.floor(filteredData.length / 10) },
+          splitLine: { show: false }
         },
         yAxis: {
           type: 'value',
-          name: '加班(h)',
+          name: '工时(h)',
           nameLocation: 'middle',
           nameGap: 40,
+          min: 7,
+          max: 14,
           splitLine: { lineStyle: { type: 'dashed', color: '#E5E7EB' } },
           axisLine: { lineStyle: { color: '#D1D5DB' } },
           axisLabel: { color: '#6B7280' }
@@ -374,18 +380,14 @@ export function DashboardPage() {
         series: [{
           name: '工时分布',
           type: 'scatter',
-          symbolSize: 10,
+          symbolSize: 8,
           data: scatterData,
           itemStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-              { offset: 0, color: '#10B981' },
-              { offset: 1, color: '#3B82F6' }
-            ])
+            color: '#3B82F6'
           },
           emphasis: {
             itemStyle: {
-              borderColor: '#374151',
-              borderWidth: 1
+              color: '#60A5FA'
             },
             scale: 1.5
           }
@@ -394,7 +396,7 @@ export function DashboardPage() {
           left: 60,
           right: 20,
           top: 20,
-          bottom: 50
+          bottom: 80
         }
       })
     }
@@ -552,20 +554,29 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      {/* 加班工时分布散点图 + 近一年工时热力图 */}
+      {/* 工时分布 + 近一年工时热力图 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="p-6 dark:bg-gray-800/50">
-          <h3 className="text-xl font-bold mb-4 dark:text-white">加班工时分布</h3>
+          <h3 className="text-xl font-bold mb-4 dark:text-white">工时分布</h3>
           <div ref={scatterChartRef} className="h-[400px]" />
         </Card>
 
-        <Card className="p-6 dark:bg-gray-800/50">
+        <Card className="p-6 dark:bg-gray-800/50 flex flex-col">
           <h3 className="text-xl font-bold mb-4 dark:text-white">近一年工时热力图</h3>
-          <GitHubCalendar
-            data={data.punchHeatmap.map(([date, count]) => ({ date, count }))}
-            colors={["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]}
-            unit="小时"
-          />
+          <div className="flex-1 flex items-center justify-center">
+            <GitHubCalendar
+              data={data.punchHeatmap.map(([date, count]) => ({ date, count }))}
+              colors={["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]}
+              unit="小时"
+            />
+          </div>
+          <div className="mt-4 justify-center flex gap-1.5 text-xs items-center">
+            <span className="text-gray-500 dark:text-gray-400">少</span>
+            {["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"].map((color, index) => (
+              <div key={index} className="w-3 h-3 rounded-sm" style={{ backgroundColor: color }} />
+            ))}
+            <span className="text-gray-500 dark:text-gray-400">多</span>
+          </div>
         </Card>
       </div>
 
