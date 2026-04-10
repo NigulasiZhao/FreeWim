@@ -6,6 +6,8 @@ import { WorkReportPage } from '@/pages/WorkReportPage'
 import { OvertimeQueryPage } from '@/pages/OvertimeQueryPage'
 import { LeaveQueryPage } from '@/pages/LeaveQueryPage'
 import { AttendanceAbnormalPage } from '@/pages/AttendanceAbnormalPage'
+import { WeekendOvertimePage } from '@/pages/WeekendOvertimePage'
+import { YinuoUsagePage } from '@/pages/YinuoUsagePage'
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -51,8 +53,8 @@ export default function App() {
         <Route path="/overtime" element={<OvertimeQueryPage />} />
         <Route path="/leave" element={<LeaveQueryPage />} />
         <Route path="/abnormal" element={<AttendanceAbnormalPage />} />
-        <Route path="/week-overtime" element={<PlaceholderPage title="周末加班统计" />} />
-        <Route path="/yinuo" element={<PlaceholderPage title="使用情况汇总" />} />
+        <Route path="/week-overtime" element={<WeekendOvertimePage />} />
+        <Route path="/yinuo" element={<YinuoUsagePage />} />
         <Route path="/punch-card" element={<PlaceholderPage title="郑州打卡查询" />} />
         <Route path="/pmis-work-time" element={<PlaceholderPage title="PMIS工时" />} />
       </Routes>
