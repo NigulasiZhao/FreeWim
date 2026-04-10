@@ -144,7 +144,7 @@ export function Calendar({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={clsx(
-          "inline-flex items-center gap-2 px-3 py-2 text-sm border rounded-lg",
+          "inline-flex items-center justify-center gap-2 px-3 py-2 text-sm border rounded-lg min-w-[280px]",
           "bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600",
           "hover:border-gray-300 dark:hover:border-gray-500",
           "focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400",
