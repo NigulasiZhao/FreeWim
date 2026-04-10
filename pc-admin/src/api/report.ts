@@ -71,3 +71,17 @@ export async function getPmisWorkTime(params: {
 }) {
   return api.post<{ records: unknown[] }>('/api/PmisAndZentao/QueryPmisWorkTime', params)
 }
+
+// 餐补查询
+export async function getOaWorkoverTime(params: {
+  startTime: string
+  endTime: string
+}) {
+  return api.get<MealSubsidyItem[]>(`/api/PmisAndZentao/GetOaWorkoverTime?startTime=${params.startTime}&endTime=${params.endTime}`)
+}
+
+export interface MealSubsidyItem {
+  attendancedate: string
+  realtime: number
+  amount: number
+}

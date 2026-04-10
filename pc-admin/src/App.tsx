@@ -10,6 +10,7 @@ import { WeekendOvertimePage } from '@/pages/WeekendOvertimePage'
 import { YinuoUsagePage } from '@/pages/YinuoUsagePage'
 import { ZhengzhouPunchCardPage } from '@/pages/ZhengzhouPunchCardPage'
 import { PmisWorkTimePage } from '@/pages/PmisWorkTimePage'
+import { MealSubsidyPage } from '@/pages/MealSubsidyPage'
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="/yinuo" element={<YinuoUsagePage />} />
         <Route path="/punch-card" element={<ZhengzhouPunchCardPage />} />
         <Route path="/pmis-work-time" element={<PmisWorkTimePage />} />
+        <Route path="/meal-subsidy" element={<MealSubsidyPage />} />
       </Routes>
     </MainLayout>
   )

@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   Sun,
   Moon,
+  Utensils,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -30,6 +31,7 @@ const menuItems = [
   { id: 'yinuo', label: '使用情况汇总', icon: Users, path: '/yinuo' },
   { id: 'zhengzhou-punch-card', label: '郑州打卡查询', icon: MapPin, path: '/punch-card' },
   { id: 'pmis-work-time', label: 'PMIS工时', icon: Timer, path: '/pmis-work-time' },
+  { id: 'meal-subsidy', label: '餐补查询', icon: Utensils, path: '/meal-subsidy' },
 ]
 
 interface SidebarProps {
