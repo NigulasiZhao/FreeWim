@@ -25,7 +25,7 @@ interface PmisWorkTimeItem {
 const SortTh = ({ label, field, sortField, sortOrder, onSort }: {
   label: string; field: string; sortField: string; sortOrder: 'asc' | 'desc'; onSort: (f: string) => void
 }) => (
-  <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent cursor-pointer hover:text-blue-600" onClick={() => onSort(field)}>
+  <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent cursor-pointer hover:text-blue-600" onClick={() => onSort(field)}>
     <span className="inline-flex items-center justify-center gap-1">
       {label}{sortField === field && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
     </span>
@@ -120,13 +120,13 @@ export function PmisWorkTimePage() {
           <div className="text-xs text-gray-500 dark:text-gray-400">总人数</div>
           <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{data.length}</div>
         </div>
-        <div className="flex-1 min-w-[160px] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4">
+        <div className="flex-1 min-w-[160px] bg-gradient-to-br from-purple-100 via-violet-50 to-indigo-100 dark:from-gray-800 dark:via-purple-900/40 dark:to-indigo-900/40 border border-purple-200/50 dark:border-purple-700/50 rounded-xl p-4">
           <div className="text-xs text-gray-500 dark:text-gray-400">总工时</div>
-          <div className="text-2xl font-bold text-gray-800 dark:text-gray-100">{totalWorkTime.toFixed(1)}</div>
+          <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">{totalWorkTime.toFixed(1)}</div>
         </div>
-        <div className="flex-1 min-w-[160px] bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4">
+        <div className="flex-1 min-w-[160px] bg-gradient-to-br from-violet-100 via-purple-50 to-fuchsia-100 dark:from-gray-800 dark:via-violet-900/40 dark:to-fuchsia-900/40 border border-violet-200/50 dark:border-violet-700/50 rounded-xl p-4">
           <div className="text-xs text-gray-500 dark:text-gray-400">总加班</div>
-          <div className="text-2xl font-bold text-gray-800 dark:text-gray-100">{totalOvertime.toFixed(1)}</div>
+          <div className="text-2xl font-bold text-violet-600 dark:text-violet-400">{totalOvertime.toFixed(1)}</div>
         </div>
       </div>
 
@@ -136,7 +136,7 @@ export function PmisWorkTimePage() {
             <div className="overflow-x-auto bg-white/40 dark:bg-gray-800/40">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-800/80">
+                  <tr className="bg-gradient-to-r from-blue-100 to-purple-100/50 dark:from-gray-700/50 dark:to-purple-900/50 border-b border-blue-200/30 dark:border-purple-800/30">
                     {cols.map(col => (
                       <SortTh key={col.field} label={col.label} field={col.field} sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
                     ))}

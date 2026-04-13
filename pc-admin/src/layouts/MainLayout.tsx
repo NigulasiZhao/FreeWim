@@ -150,17 +150,6 @@ function Sidebar({ isOpen, onClose, isDark }: SidebarProps) {
           <X size={24} />
         </motion.button>
 
-        {/* Drag Indicator */}
-        <motion.div
-          style={{ opacity: dragOpacity }}
-          className="absolute top-1/2 right-4 -translate-y-1/2 pointer-events-none"
-        >
-          <ChevronLeft
-            size={32}
-            className={isDark ? 'text-gray-600' : 'text-gray-400'}
-          />
-        </motion.div>
-
         <div className="p-6 pt-16">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
@@ -224,24 +213,6 @@ function Sidebar({ isOpen, onClose, isDark }: SidebarProps) {
             ))}
           </ul>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7, duration: 0.5 }}
-            className={cn(
-              'absolute bottom-6 left-6 right-6 p-3 rounded-lg',
-              isDark ? 'bg-gray-700' : 'bg-gray-100'
-            )}
-          >
-            <p
-              className={cn(
-                'text-xs',
-                isDark ? 'text-gray-300' : 'text-gray-600'
-              )}
-            >
-              💡 Drag left to close
-            </p>
-          </motion.div>
         </div>
       </motion.nav>
     </>

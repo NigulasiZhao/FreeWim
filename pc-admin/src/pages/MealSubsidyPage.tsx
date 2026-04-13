@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { getOaWorkoverTime, exportOaWorkoverTime, type MealSubsidyItem } from '@/api/report'
 import { cn } from '@/lib/utils'
+import * as echarts from 'echarts'
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
@@ -50,6 +51,8 @@ export function MealSubsidyPage() {
   const [totalOvertimeFee, setTotalOvertimeFee] = useState(0)
   const [totalMealSubsidy, setTotalMealSubsidy] = useState(0)
   const fetchedRef = useRef<string>('')
+  const yearlyChartRef = useRef<HTMLDivElement>(null)
+  const yearlyChartInst = useRef<echarts.ECharts>()
 
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
@@ -96,6 +99,151 @@ export function MealSubsidyPage() {
       .finally(() => setLoading(false))
   }, [year, month, periodStart, periodEnd, displayMonth, processItems])
 
+  // 近一年数据
+  const [yearlyData, setYearlyData] = useState<{ month: string; overtimeFee: number; subsidy: number }[]>([])
+
+  useEffect(() => {
+    // 计算近一年的日期范围: 去年次月26日至本月25日
+    const now = new Date()
+    const currentYear = now.getFullYear()
+    const currentMonth = now.getMonth() // 0-indexed
+
+    // 周期结束: 本月25日
+    const periodEnd = new Date(currentYear, currentMonth, 25)
+    // 周期开始: 去年次月26日 (当前月-1，日期26)
+    const periodStart = new Date(currentYear, currentMonth - 1, 26)
+    periodStart.setFullYear(periodStart.getFullYear() - 1)
+
+    const startStr = `${periodStart.getFullYear()}-${String(periodStart.getMonth() + 1).padStart(2, '0')}-${String(periodStart.getDate()).padStart(2, '0')} 00:00:00`
+    const endStr = `${periodEnd.getFullYear()}-${String(periodEnd.getMonth() + 1).padStart(2, '0')}-${String(periodEnd.getDate()).padStart(2, '0')} 23:59:59`
+
+    getOaWorkoverTime({ startTime: startStr, endTime: endStr })
+      .then((res: unknown) => {
+        const items = (res as MealSubsidyItem[]) || []
+        // 按月汇总加班费和餐补 (26日至次月25日为一个月)
+        const monthlyMap = new Map<string, { overtimeFee: number; subsidy: number }>()
+        items.forEach(item => {
+          const dateStr = item.attendancedate?.split('T')[0]
+          if (dateStr) {
+            const [year, month, day] = dateStr.split('-').map(Number)
+            let periodYear = year
+            let periodMonth = month
+            // 26日及以后算下个月，处理跨年情况
+            if (day >= 26) {
+              periodMonth = month + 1
+              if (periodMonth > 12) {
+                periodMonth = 1
+                periodYear = year + 1
+              }
+            }
+            const key = `${periodYear}-${String(periodMonth).padStart(2, '0')}`
+            // 只有 realtime >= 2 才计入加班费和餐补
+            const overtimeFee = (item.realtime || 0) >= 2 ? (item.realtime || 0) * 15 : 0
+            const subsidy = (item.realtime || 0) >= 2 ? (item.amount || 0) : 0
+            const existing = monthlyMap.get(key) || { overtimeFee: 0, subsidy: 0 }
+            monthlyMap.set(key, {
+              overtimeFee: existing.overtimeFee + overtimeFee,
+              subsidy: existing.subsidy + subsidy
+            })
+          }
+        })
+        // 转换为数组并排序，转换为显示格式
+        const sorted = Array.from(monthlyMap.entries())
+          .map(([month, values]) => {
+            const [year, m] = month.split('-')
+            const displayMonth = `${year}年${parseInt(m)}月`
+            return { month, displayMonth, ...values }
+          })
+          .sort((a, b) => a.month.localeCompare(b.month))
+        setYearlyData(sorted)
+      })
+      .catch(() => setYearlyData([]))
+  }, [])
+
+  // 初始化年度图表
+  useEffect(() => {
+    if (!yearlyChartRef.current) return
+
+    if (!yearlyChartInst.current) {
+      yearlyChartInst.current = echarts.init(yearlyChartRef.current)
+    }
+
+    if (yearlyData.length === 0) {
+      yearlyChartInst.current.clear()
+      return
+    }
+
+    const months = yearlyData.map(d => d.displayMonth)
+    const overtimeFees = yearlyData.map(d => d.overtimeFee)
+    const subsidies = yearlyData.map(d => d.subsidy)
+
+    yearlyChartInst.current.setOption({
+      tooltip: {
+        trigger: 'axis',
+        position: (pt: number[]) => [pt[0], '10%']
+      },
+      legend: {
+        data: ['加班费', '餐补'],
+        top: 40
+      },
+      title: {
+        left: 'center',
+        top: 5,
+        text: '近一年加班费与餐补月统计'
+      },
+      toolbox: {
+        feature: {
+          saveAsImage: {}
+        }
+      },
+      xAxis: {
+        type: 'category',
+        boundaryGap: true,
+        data: months
+      },
+      yAxis: {
+        type: 'value',
+        boundaryGap: [0, '100%'],
+        name: '金额(元)',
+        min: 0,
+        max: 1200
+      },
+      series: [
+        {
+          name: '加班费',
+          type: 'bar',
+          barWidth: '35%',
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgb(167, 139, 250)' },
+              { offset: 1, color: 'rgb(139, 92, 246)' }
+            ])
+          },
+          data: overtimeFees
+        },
+        {
+          name: '餐补',
+          type: 'bar',
+          barWidth: '35%',
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgb(147, 197, 253)' },
+              { offset: 1, color: 'rgb(96, 165, 250)' }
+            ])
+          },
+          data: subsidies
+        }
+      ]
+    })
+  }, [yearlyData])
+
+  // 图表resize
+  useEffect(() => {
+    const handleResize = () => yearlyChartInst.current?.resize()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
   const handleExport = () => {
     if (exporting) return
     setExporting(true)
@@ -122,36 +270,39 @@ export function MealSubsidyPage() {
 
   return (
     <div className="space-y-4 px-24 py-4">
-      <Card className="p-4 dark:bg-gray-800/50">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="icon" onClick={prevMonth}><ChevronLeft className="w-4 h-4" /></Button>
-              <Button variant="outline" size="icon" onClick={nextMonth}><ChevronRight className="w-4 h-4" /></Button>
-            </div>
-            <div className="flex flex-col">
-              <h2 className="text-lg font-semibold">{displayMonth}月餐补日历</h2>
-              <p className="text-sm text-muted-foreground">{periodLabel}</p>
-            </div>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" onClick={prevMonth}><ChevronLeft className="w-4 h-4" /></Button>
+            <Button variant="outline" size="icon" onClick={nextMonth}><ChevronRight className="w-4 h-4" /></Button>
           </div>
-          <div className="flex items-center gap-4">
-            <Button variant="outline" onClick={handleExport} disabled={exporting}>{exporting ? '导出中...' : '导出'}</Button>
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+          <div className="flex flex-col">
+            <h2 className="text-lg font-semibold">{displayMonth}月餐补日历</h2>
+            <p className="text-sm text-muted-foreground">{periodLabel}</p>
           </div>
         </div>
-      </Card>
-
-      <div className="flex gap-4">
-        <div className="flex-1 bg-gradient-to-br from-green-100 via-emerald-50 to-teal-100 dark:from-gray-800 dark:via-green-900/20 dark:to-teal-900/20 border border-green-200/50 dark:border-green-700/50 rounded-xl p-4">
-          <div className="text-xs text-green-600 dark:text-green-400">周期加班费总额</div>
-          <div className="text-3xl font-bold text-green-600 dark:text-green-400">+{totalOvertimeFee}元</div>
-        </div>
-        <div className="flex-1 bg-gradient-to-br from-amber-100 via-orange-50 to-yellow-100 dark:from-gray-800 dark:via-amber-900/20 dark:to-orange-900/20 border border-amber-200/50 dark:border-amber-700/50 rounded-xl p-4">
-          <div className="text-xs text-amber-600 dark:text-amber-400">周期餐补总额</div>
-          <div className="text-3xl font-bold text-amber-600 dark:text-amber-400">+{totalMealSubsidy}元</div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">周期加班费</span>
+            <span className="text-xl font-bold text-purple-600 dark:text-purple-400">+{totalOvertimeFee}元</span>
+          </div>
+          <div className="w-px h-6 bg-gray-200 dark:bg-gray-700" />
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">周期餐补</span>
+            <span className="text-xl font-bold text-blue-600 dark:text-blue-400">+{totalMealSubsidy}元</span>
+          </div>
+          <div className="w-px h-6 bg-gray-200 dark:bg-gray-700" />
+          <Button variant="outline" onClick={handleExport} disabled={exporting}>{exporting ? '导出中...' : '导出'}</Button>
+          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
         </div>
       </div>
 
+      <motion.div
+        key={displayMonth}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
       <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
         <div className="bg-white/40 dark:bg-gray-800/40">
           <div className="grid grid-cols-7 border-b">
@@ -208,6 +359,12 @@ export function MealSubsidyPage() {
             })}
           </div>
         </div>
+      </Card>
+      </motion.div>
+
+      {/* 近12个月餐补统计图表 */}
+      <Card className="p-6 dark:bg-gray-800/50">
+        <div ref={yearlyChartRef} className="h-[450px]" />
       </Card>
     </div>
   )

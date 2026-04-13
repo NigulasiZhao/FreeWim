@@ -12,7 +12,7 @@ interface OrgRow { orgId: string; orgNameAll: string; onlineRate: number; person
 interface PersonRow { userName: string; staDay: string; pcDurationH: number; sendMessageTotal: number; sn: string; appOnlineNum: number; installDesktop: number; installApp: number; pcVersion: string; nativeVersion: string }
 
 const SortTh = ({ label, field, sortField, sortOrder, onSort }: { label: string; field: string; sortField: string; sortOrder: 'asc' | 'desc'; onSort: (f: string) => void }) => (
-  <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent cursor-pointer hover:text-blue-600" onClick={() => onSort(field)}>
+  <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent cursor-pointer hover:text-blue-600" onClick={() => onSort(field)}>
     <span className="inline-flex items-center justify-center gap-1">{label}{sortField === field && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}</span>
   </th>
 )
@@ -23,11 +23,11 @@ const CellRenderers: Record<string, (val: unknown) => React.ReactNode> = {
   orgNameAll: (v) => String(v).split('>').pop() || '-',
   onlineRate: (v) => <div className="flex items-center gap-2"><span>{Number(v).toFixed(1)}%</span><div className="w-12 h-1.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden"><div className="h-full bg-blue-600 rounded-full" style={{ width: `${v}%` }} /></div></div>,
   useRate: (v) => <div className="flex items-center gap-2"><span>{Number(v).toFixed(1)}%</span><div className="w-12 h-1.5 bg-gray-200 dark:bg-gray-600 rounded-full overflow-hidden"><div className="h-full bg-blue-600 rounded-full" style={{ width: `${v}%` }} /></div></div>,
-  pcDurationH: (v) => <span className="font-mono text-sm font-light text-blue-600 dark:text-blue-400">{Number(v || 0).toFixed(1)}</span>,
-  installDesktop: (v) => <span className={`px-2 py-0.5 rounded-full text-xs font-light ${v == 1 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'}`}>{v == 1 ? '已安装' : '未发现'}</span>,
-  installApp: (v) => <span className={`px-2 py-0.5 rounded-full text-xs font-light ${v == 1 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'}`}>{v == 1 ? '已安装' : '未发现'}</span>,
-  sendMessageTotal: (v) => Number(v) > 0 ? <span className="font-mono text-sm font-light text-green-600 dark:text-green-400">{String(v)}</span> : '-',
-  staDay: (v) => <span className="font-mono text-xs font-light text-gray-600 dark:text-gray-300">{fmtDate(String(v))}</span>,
+  pcDurationH: (v) => <span className="font-mono text-sm text-blue-600 dark:text-blue-400">{Number(v || 0).toFixed(1)}</span>,
+  installDesktop: (v) => <span className={`px-2 py-0.5 rounded-full text-xs ${v == 1 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'}`}>{v == 1 ? '已安装' : '未发现'}</span>,
+  installApp: (v) => <span className={`px-2 py-0.5 rounded-full text-xs ${v == 1 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'}`}>{v == 1 ? '已安装' : '未发现'}</span>,
+  sendMessageTotal: (v) => Number(v) > 0 ? <span className="font-mono text-sm text-green-600 dark:text-green-400">{String(v)}</span> : '-',
+  staDay: (v) => <span className="font-mono text-xs text-gray-600 dark:text-gray-300">{fmtDate(String(v))}</span>,
 }
 
 const deptCols = [
@@ -104,7 +104,7 @@ export function YinuoUsagePage() {
           <>
             <div className="overflow-x-auto bg-white/40 dark:bg-gray-800/40">
               <table className="w-full text-sm">
-                <thead><tr className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-800/80">{cols.map(col => <SortTh key={col.key} label={col.label} field={col.key} sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />)}</tr></thead>
+                <thead><tr className="bg-gradient-to-r from-blue-100 to-purple-100/50 dark:from-gray-700/50 dark:to-purple-900/50 border-b border-blue-200/30 dark:border-purple-800/30">{cols.map(col => <SortTh key={col.key} label={col.label} field={col.key} sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />)}</tr></thead>
                 <tbody>
                   {sortedData.map((item, i) => (
                     <motion.tr key={`${(item as OrgRow).orgId || (item as PersonRow).userName}-${(item as PersonRow).staDay || i}`}

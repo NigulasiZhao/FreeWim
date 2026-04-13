@@ -21,13 +21,13 @@ interface AbnormalDetail {
 }
 
 const CellBadge = ({ value, cls }: { value: number; cls: string }) =>
-  value > 0 ? <span className={`px-2 py-0.5 rounded-full text-xs font-light ${cls}`}>{value}</span>
+  value > 0 ? <span className={`px-2 py-0.5 rounded-full text-xs ${cls}`}>{value}</span>
     : <span className="text-gray-400">-</span>
 
 const SortTh = ({ label, field, sortField, sortOrder, onSort }: {
   label: string; field: string; sortField: string; sortOrder: 'asc' | 'desc'; onSort: (f: string) => void
 }) => (
-  <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent cursor-pointer hover:text-blue-600" onClick={() => onSort(field)}>
+  <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent cursor-pointer hover:text-blue-600" onClick={() => onSort(field)}>
     <span className="inline-flex items-center justify-center gap-1">
       {label}{sortField === field && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}
     </span>
@@ -46,6 +46,7 @@ export function AttendanceAbnormalPage() {
   const [mode, setMode] = useState<'summary' | 'detail'>('summary')
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
+  const [loaded, setLoaded] = useState(false)
   const [summaryData, setSummaryData] = useState<AbnormalSummary[]>([])
   const [detailData, setDetailData] = useState<AbnormalDetail[]>([])
   const [page, setPage] = useState(1)
@@ -76,6 +77,7 @@ export function AttendanceAbnormalPage() {
       if (isReset) { setSummaryData(res); setPage(2) }
       else { setSummaryData(prev => [...prev, ...res]); setPage(p => p + 1) }
       setHasMore(res.length >= rows)
+      setLoaded(true)
     } catch (e) { console.error('Failed to fetch:', e); if (isReset) setSummaryData([]) }
     finally { setLoading(false); setInitialLoading(false) }
   }, [page, orgName, userName, sortField, sortOrder, loading])
@@ -173,18 +175,18 @@ export function AttendanceAbnormalPage() {
             <div className="overflow-x-auto bg-white/40 dark:bg-gray-800/40">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-800/80">
+                  <tr className="bg-gradient-to-r from-blue-100 to-purple-100/50 dark:from-gray-700/50 dark:to-purple-900/50 border-b border-blue-200/30 dark:border-purple-800/30">
                     {mode === 'summary' ? summaryCols.map(col =>
                       col.field ? <SortTh key={col.field} label={col.label} field={col.field} sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-                        : <th key={col.label} className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent">{col.label}</th>
+                        : <th key={col.label} className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">{col.label}</th>
                     ) : (
                       <>
-                        <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent">日期</th>
-                        <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent">姓名</th>
-                        <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent">打卡时间</th>
-                        <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent">异常状态</th>
-                        <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent">异常分钟数</th>
-                        <th className="px-4 py-3.5 text-left text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent">备注</th>
+                        <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">日期</th>
+                        <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">姓名</th>
+                        <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">打卡时间</th>
+                        <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">异常状态</th>
+                        <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">异常分钟数</th>
+                        <th className="px-4 py-3.5 text-left text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">备注</th>
                       </>
                     )}
                   </tr>
@@ -196,9 +198,9 @@ export function AttendanceAbnormalPage() {
                       className="group bg-transparent hover:bg-white/50 dark:hover:bg-gray-700/50 cursor-pointer transition-all duration-200 border-b border-gray-100/30 dark:border-gray-700/20">
                       <td className="px-4 py-3.5 text-center">
                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 text-white text-xs font-medium shadow-sm">{item.userName?.charAt(0) || '-'}</span>
-                        <span className="ml-2 font-light tracking-wide text-gray-800 dark:text-gray-100">{item.userName}</span>
+                        <span className="ml-2 font-medium text-gray-900 dark:text-white">{item.userName}</span>
                       </td>
-                      <td className="px-4 py-3.5 text-center font-light tracking-wide text-gray-500 dark:text-gray-400">{item.orgName || '-'}</td>
+                      <td className="px-4 py-3.5 text-center text-muted-foreground dark:text-gray-400">{item.orgName || '-'}</td>
                       <td className="px-4 py-3.5 text-center"><CellBadge value={item.missingCardDays} cls="bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" /></td>
                       <td className="px-4 py-3.5 text-center"><CellBadge value={item.earlyLeaveDays} cls="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" /></td>
                       <td className="px-4 py-3.5 text-center"><CellBadge value={item.lateAndEarlyLeaveDays} cls="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" /></td>
@@ -216,12 +218,12 @@ export function AttendanceAbnormalPage() {
                     <motion.tr key={`${item.userId}-${item.clockInDate}-${i}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: Math.min(i * 0.015, 0.4) }}
                       className="group bg-transparent hover:bg-white/50 dark:hover:bg-gray-700/50 transition-all duration-200 border-b border-gray-100/30 dark:border-gray-700/20">
-                      <td className="px-4 py-3.5 text-center font-mono text-xs font-light tracking-wide text-gray-600 dark:text-gray-300">{formatDate(item.clockInDate)}</td>
-                      <td className="px-4 py-3.5 text-center font-light tracking-wide text-gray-800 dark:text-gray-100">{item.userName}</td>
-                      <td className="px-4 py-3.5 text-center font-mono text-xs font-light tracking-wide text-gray-600 dark:text-gray-300">{item.actualClockInTime || '-'}</td>
-                      <td className="px-4 py-3.5 text-center"><span className="px-2 py-0.5 rounded-full text-xs font-light bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">{item.abnormalStatus || '-'}</span></td>
-                      <td className="px-4 py-3.5 text-center"><span className="px-2 py-0.5 rounded-full text-xs font-light bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">{item.totalAbnormalMinutes || 0} 分钟</span></td>
-                      <td className="px-4 py-3.5 text-left font-light tracking-wide text-gray-500 dark:text-gray-400 text-xs">{item.remarkSummary || '-'}</td>
+                      <td className="px-4 py-3.5 text-center font-mono text-xs text-gray-600 dark:text-gray-300">{formatDate(item.clockInDate)}</td>
+                      <td className="px-4 py-3.5 text-center text-gray-900 dark:text-white">{item.userName}</td>
+                      <td className="px-4 py-3.5 text-center font-mono text-xs text-gray-600 dark:text-gray-300">{item.actualClockInTime || '-'}</td>
+                      <td className="px-4 py-3.5 text-center"><span className="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">{item.abnormalStatus || '-'}</span></td>
+                      <td className="px-4 py-3.5 text-center"><span className="px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">{item.totalAbnormalMinutes || 0} 分钟</span></td>
+                      <td className="px-4 py-3.5 text-left text-muted-foreground dark:text-gray-400 text-xs">{item.remarkSummary || '-'}</td>
                     </motion.tr>
                   ))}
                 </tbody>
@@ -230,7 +232,7 @@ export function AttendanceAbnormalPage() {
             <div ref={sentinelRef} className="h-4" />
             {loading && <div className="py-4 text-center"><div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 dark:bg-gray-700/50"><Loader2 className="w-4 h-4 animate-spin text-gray-500" /><span className="text-sm font-light text-gray-500">加载中...</span></div></div>}
             {!hasMore && summaryData.length > 0 && <div className="py-3 text-center text-xs font-light text-gray-400 dark:text-gray-500">— 没有更多数据了 —</div>}
-            {summaryData.length === 0 && mode === 'summary' && (
+            {loaded && !loading && summaryData.length === 0 && mode === 'summary' && (
               <div className="flex flex-col items-center justify-center py-16">
                 <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center mb-4"><FileText className="w-8 h-8 text-gray-400" /></div>
                 <p className="text-sm font-light text-gray-400 dark:text-gray-500">暂无数据</p>

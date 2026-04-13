@@ -19,7 +19,7 @@ const DEVICES = [
 interface PunchItem { ename: string; startTime: string; endTime: string }
 
 const SortTh = ({ label, field, sortField, sortOrder, onSort }: { label: string; field: number; sortField: number; sortOrder: 'asc' | 'desc'; onSort: (f: number) => void }) => (
-  <th className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent cursor-pointer hover:text-blue-600" onClick={() => onSort(field)}>
+  <th className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent cursor-pointer hover:text-blue-600" onClick={() => onSort(field)}>
     <span className="inline-flex items-center justify-center gap-1">{label}{sortField === field && (sortOrder === 'asc' ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />)}</span>
   </th>
 )
@@ -98,7 +98,7 @@ export function ZhengzhouPunchCardPage() {
           <>
             <div className="overflow-x-auto bg-white/40 dark:bg-gray-800/40">
               <table className="w-full text-sm">
-                <thead><tr className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-800/80">
+                <thead><tr className="bg-gradient-to-r from-blue-100 to-purple-100/50 dark:from-gray-700/50 dark:to-purple-900/50 border-b border-blue-200/30 dark:border-purple-800/30">
                   <SortTh label="姓名" field={0} sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
                   <SortTh label="上班时间" field={1} sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
                   <SortTh label="下班时间" field={2} sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
@@ -107,9 +107,9 @@ export function ZhengzhouPunchCardPage() {
                   {sortedData.map((item, i) => (
                     <motion.tr key={`${item.ename}-${i}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.015, 0.4) }}
                       className="bg-transparent hover:bg-white/50 dark:hover:bg-gray-700/50 transition-all duration-200 border-b border-gray-100/30 dark:border-gray-700/20">
-                      <td className="px-4 py-3.5 text-center font-light tracking-wide text-gray-800 dark:text-gray-100">{item.ename || '-'}</td>
-                      <td className="px-4 py-3.5 text-center font-mono text-xs font-light text-gray-600 dark:text-gray-300">{formatTime(item.startTime)}</td>
-                      <td className="px-4 py-3.5 text-center font-mono text-xs font-light text-gray-600 dark:text-gray-300">{formatTime(item.endTime)}</td>
+                      <td className="px-4 py-3.5 text-center font-medium text-gray-900 dark:text-white">{item.ename || '-'}</td>
+                      <td className="px-4 py-3.5 text-center font-mono text-xs text-gray-600 dark:text-gray-300">{formatTime(item.startTime)}</td>
+                      <td className="px-4 py-3.5 text-center font-mono text-xs text-gray-600 dark:text-gray-300">{formatTime(item.endTime)}</td>
                     </motion.tr>
                   ))}
                 </tbody>

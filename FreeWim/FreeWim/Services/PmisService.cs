@@ -1093,82 +1093,32 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
         if (string.IsNullOrEmpty(endTime))
             endTime = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 25).ToString("yyyy-MM-dd");
 
-        var workovertimeresult = new Dictionary<string, double>();
-        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
-        var httpHelper = new HttpRequestHelper();
-        var postResponse = httpHelper.PostAsync(pmisInfo.Url + $"/hddev/form/formobjectdata/oa_workovertime_plan_apply:15/query.json", new
-        {
-            index = 1,
-            size = 30,
-            conditions = new object[]
-                {
-                    new
-                    {
-                        Field = "start_time",
-                        Value = new[] { $"{startTime} 00:00:00", $"{endTime} 23:59:59" },
-                        Operate = "between",
-                        Relation = "and"
-                    },
-                    new
-                    {
-                        Field = "user_id",
-                        Value = pmisInfo.UserId,
-                        Operate = "=",
-                        Relation = "and"
-                    }
-                },
-            order = new object[]
-                {
-                    new
-                    {
-                        Field = "work_date",
-                        Type = -1
-                    },
-                    new
-                    {
-                        Field = "start_time",
-                        Type = -1
-                    }
-                },
-            conditionsSql = new string[] { }
-        },
-            new Dictionary<string, string> { { "token", tokenService.GetTokenAsync() ?? string.Empty }, { "uniwaterUtoken", tokenService.GetTokenAsync() ?? string.Empty } }).Result;
-        var json = JObject.Parse(postResponse.Content.ReadAsStringAsync().Result);
-        // 安全地取出 detailList
-        var detailList = json["Response"]?["rows"] as JArray;
-        if (detailList != null)
-            foreach (var historyitem in detailList)
-            {
-                var workDate = historyitem["work_date"]?.ToString();
-                var realtime = historyitem["realtime"]?.ToString();
-                if (!string.IsNullOrEmpty(workDate) && !string.IsNullOrEmpty(realtime))
-                    if (!workovertimeresult.ContainsKey(workDate))
-                        workovertimeresult.Add(workDate, double.Parse(realtime));
-            }
-
         using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
-        var AttendancedateList = dbConnection.Query<OaWorkoverTimeOutput>($@"select
-                                                                                	to_char(ar.attendancedate ,'yyyy-mm-dd') as attendancedate,
-                                                                                	o.real_work_overtime_hour 
-                                                                                from
-                                                                                	public.attendancerecordday ar
-                                                                                left join overtimerecord o on to_char(ar.attendancedate ,'yyyy-mm-dd') = o.work_date 
-                                                                                where
-                                                                                	ar.attendancedate >= '{startTime}'
-                                                                                	and ar.attendancedate <= '{endTime}'
-                                                                                	and ar.checkinrule <> '休息'
-                                                                                order by
-                                                                                	ar.attendancedate asc").ToList();
-        var result = AttendancedateList.AsParallel().Select(item =>
-        {
-            if (item.Attendancedate != null && workovertimeresult.ContainsKey(item.Attendancedate))
-            {
-                item.Realtime = workovertimeresult[item.Attendancedate];
-                item.Amount = workovertimeresult[item.Attendancedate] >= 2 ? 15 : 0;
-            }
+        var result = dbConnection.Query<OaWorkoverTimeOutput>($@"
+            WITH CalculatedOvertime AS (
+                SELECT
+                    a.clockintime,
+                    CASE
+                        WHEN EXTRACT(EPOCH FROM (a.clockintime::time - '17:30:00'::time)) / 3600 < 1 THEN 0
+                        ELSE FLOOR((EXTRACT(EPOCH FROM (a.clockintime::time - '17:30:00'::time)) / 3600) * 2) / 2
+                    END AS overtime_hours
+                FROM public.attendancerecorddaydetail a
+                LEFT JOIN public.attendancerecordday b ON a.attendancedate = b.attendancedate
+                WHERE a.clockintype = '1'
+                    AND b.checkinrule <> '休息'
+                    AND a.attendancedate >= '{startTime}'
+                    AND a.attendancedate <= '{endTime}'
+            )
+            SELECT
+                to_char(clockintime, 'yyyy-MM-dd') AS attendancedate,
+                overtime_hours AS realtime,
+                CASE
+                    WHEN clockintime::time > '19:30:00' THEN 15
+                    ELSE 0
+                END AS amount
+            FROM CalculatedOvertime
+            ORDER BY attendancedate ASC").ToList();
 
-            return item;
-        }).ToList();
         return result;
     }
 

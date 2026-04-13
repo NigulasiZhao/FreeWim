@@ -4,48 +4,89 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
+    /* 配色方案 v2 - 明显的蓝灰色调 */
+    /* 主背景 - 明显的蓝灰色，减少纯白疲劳 */
+    --background: 215 30% 92%;
     --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
+
+    /* 卡片 - 带微蓝色的白，不是纯白 */
+    --card: 210 20% 98%;
     --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
+
+    /* 弹出层 */
+    --popover: 210 20% 98%;
     --popover-foreground: 222 47% 11%;
-    --primary: 238 80% 60%;
+
+    /* 主色 - 深蓝紫，更有辨识度 */
+    --primary: 235 75% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
+
+    /* 次要色 - 带蓝调的灰 */
+    --secondary: 215 25% 88%;
     --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
+
+    /* 柔和色 - 用于背景块和hover */
+    --muted: 215 30% 85%;
+    --muted-foreground: 215 20% 35%;
+
+    /* 强调色 - 橙色，用于突出重点 */
+    --accent: 25 95% 53%;
+    --accent-foreground: 0 0% 100%;
+
+    /* 危险/错误 - 鲜明的红 */
+    --destructive: 0 75% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 238 80% 60%;
+
+    /* 边框 - 明显的蓝灰色边框 */
+    --border: 215 30% 78%;
+    --input: 215 30% 85%;
+    --ring: 235 75% 50%;
+
+    /* 圆角 */
     --radius: 0.5rem;
+
+    /* 语义色彩 */
+    --success: 152 60% 40%;
+    --warning: 38 92% 50%;
+    --info: 198 75% 50%;
   }
 
   .dark {
-    --background: 222 47% 8%;
+    /* 深色模式 - 深邃的蓝黑色调 */
+    --background: 222 47% 6%;
     --foreground: 210 40% 98%;
-    --card: 222 47% 11%;
+
+    --card: 222 47% 9%;
     --card-foreground: 210 40% 98%;
-    --popover: 222 47% 11%;
+
+    --popover: 222 47% 9%;
     --popover-foreground: 210 40% 98%;
-    --primary: 238 80% 65%;
+
+    /* 深色主色 - 保持蓝紫色调但更亮 */
+    --primary: 235 80% 60%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 217 33% 17%;
+
+    --secondary: 217 33% 14%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62% 50%;
+
+    --muted: 217 33% 14%;
+    --muted-foreground: 215 16% 60%;
+
+    /* 深色强调色 */
+    --accent: 25 90% 55%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 65% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 217 33% 25%;
-    --input: 217 33% 25%;
-    --ring: 238 80% 65%;
+
+    --border: 217 33% 18%;
+    --input: 217 33% 18%;
+    --ring: 235 80% 60%;
+
+    /* 深色语义色 */
+    --success: 152 55% 45%;
+    --warning: 38 85% 55%;
+    --info: 198 70% 50%;
   }
 }
 
@@ -86,5 +127,81 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ===== 增强样式 ===== */
+
+/* 卡片阴影 - 更有层次感 */
+@layer components {
+  .card-shadow {
+    box-shadow: 0 1px 3px hsl(var(--foreground) / 0.08), 0 1px 2px hsl(var(--foreground) / 0.06);
+  }
+
+  .card-shadow-hover {
+    box-shadow: 0 4px 6px hsl(var(--foreground) / 0.08), 0 2px 4px hsl(var(--foreground) / 0.06);
+  }
+
+  /* 表格行交替色 */
+  .table-row-stripe:nth-child(even) {
+    background-color: hsl(var(--muted) / 0.4);
+  }
+
+  /* 表格行悬停 */
+  .table-row-hover:hover {
+    background-color: hsl(var(--primary) / 0.05);
+  }
+
+  /* 状态标签 - 成功 */
+  .status-success {
+    background-color: hsl(152 60% 40% / 0.12);
+    color: hsl(152 60% 35%);
+    border: 1px solid hsl(152 60% 40% / 0.2);
+  }
+
+  /* 状态标签 - 警告 */
+  .status-warning {
+    background-color: hsl(38 92% 50% / 0.12);
+    color: hsl(38 92% 45%);
+    border: 1px solid hsl(38 92% 50% / 0.2);
+  }
+
+  /* 状态标签 - 危险 */
+  .status-danger {
+    background-color: hsl(0 75% 50% / 0.12);
+    color: hsl(0 75% 45%);
+    border: 1px solid hsl(0 75% 50% / 0.2);
+  }
+
+  /* 状态标签 - 信息 */
+  .status-info {
+    background-color: hsl(198 75% 50% / 0.12);
+    color: hsl(198 75% 45%);
+    border: 1px solid hsl(198 75% 50% / 0.2);
+  }
+
+  /* 深色模式状态标签 */
+  .dark .status-success {
+    background-color: hsl(152 55% 45% / 0.2);
+    color: hsl(152 55% 60%);
+    border-color: hsl(152 55% 45% / 0.3);
+  }
+
+  .dark .status-warning {
+    background-color: hsl(38 85% 55% / 0.2);
+    color: hsl(38 85% 65%);
+    border-color: hsl(38 85% 55% / 0.3);
+  }
+
+  .dark .status-danger {
+    background-color: hsl(0 65% 45% / 0.2);
+    color: hsl(0 65% 60%);
+    border-color: hsl(0 65% 45% / 0.3);
+  }
+
+  .dark .status-info {
+    background-color: hsl(198 70% 50% / 0.2);
+    color: hsl(198 70% 65%);
+    border-color: hsl(198 70% 50% / 0.3);
   }
 }

@@ -24,12 +24,25 @@ interface LeaveItem {
 const formatTime = (start: string | undefined, end: string | undefined) => {
   if (!start || !end) return '-'
   try {
-    const fmt = (s: string) => {
+    const getDateTime = (s: string) => {
       const [date, time] = s.replace('T', ' ').trim().split(' ')
-      return `${date} ${(time || '00:00').substring(0, 5)}`
+      return { date, time: (time || '00:00').substring(0, 5) }
     }
-    const sd = fmt(start), ed = fmt(end)
-    return sd === ed ? sd : `${sd} - ${ed}`
+    const sd = getDateTime(start), ed = getDateTime(end)
+    if (sd.date === ed.date) {
+      return (
+        <>
+          <div className="text-xs text-gray-600">{sd.date.slice(5)}</div>
+          <div className="text-xs text-gray-600">{sd.time} - {ed.time}</div>
+        </>
+      )
+    }
+    return (
+      <>
+        <div className="text-xs text-gray-600">{sd.date.slice(5)} {sd.time}</div>
+        <div className="text-xs text-gray-600">{ed.date.slice(5)} {ed.time}</div>
+      </>
+    )
   } catch {
     return '-'
   }
@@ -45,7 +58,7 @@ const StatusBadge = ({ status }: { status: string }) => {
     'CANCELED': { text: '已取消', cls: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' },
   }
   const cfg = map[status] || { text: status || '未知', cls: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' }
-  return <span className={`px-2 py-0.5 rounded-full text-xs font-light ${cfg.cls}`}>{cfg.text}</span>
+  return <span className={`px-2 py-0.5 rounded-full text-xs ${cfg.cls}`}>{cfg.text}</span>
 }
 
 const DetailModal = ({ item, onClose }: { item: LeaveItem; onClose: () => void }) => (
@@ -67,7 +80,7 @@ const DetailModal = ({ item, onClose }: { item: LeaveItem; onClose: () => void }
               <span className="text-white text-lg font-medium">{item.user_name?.charAt(0) || '-'}</span>
             </div>
             <div>
-              <h2 className="text-lg font-light tracking-wide text-gray-800 dark:text-gray-100">{item.user_name} - 调休申请详情</h2>
+              <h2 className="text-lg text-gray-800 dark:text-gray-100">{item.user_name} - 调休申请详情</h2>
               <p className="text-sm font-light text-gray-500 dark:text-gray-400">{item.org_name} · {item.job || '-'}</p>
             </div>
           </div>
@@ -92,14 +105,14 @@ const DetailModal = ({ item, onClose }: { item: LeaveItem; onClose: () => void }
 
 const InfoCard = ({ title, color: _color, icon, items, status }: { title: string; color: string; icon: string; items: [string, string][]; status?: string }) => (
   <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm">
-    <h3 className="text-sm font-light tracking-wide text-gray-600 dark:text-gray-300 mb-4 flex items-center gap-2">
+    <h3 className="text-sm text-gray-600 dark:text-gray-300 mb-4 flex items-center gap-2">
       <span>{icon}</span>{title}
     </h3>
     <div className="space-y-3">
       {items.map(([label, value], i) => (
         <div key={i} className="space-y-1">
           <span className="text-xs font-light text-gray-400 dark:text-gray-500">{label}</span>
-          <span className={`block text-sm font-light tracking-wide text-gray-700 dark:text-gray-200`}>{value}</span>
+          <span className={`block text-sm text-gray-700 dark:text-gray-200`}>{value}</span>
         </div>
       ))}
       {status && (
@@ -115,6 +128,7 @@ const InfoCard = ({ title, color: _color, icon, items, status }: { title: string
 export function LeaveQueryPage() {
   const [loading, setLoading] = useState(false)
   const [initialLoading, setInitialLoading] = useState(true)
+  const [loaded, setLoaded] = useState(false)
   const [data, setData] = useState<LeaveItem[]>([])
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
@@ -147,6 +161,7 @@ export function LeaveQueryPage() {
       setData(isReset ? list : prev => [...prev, ...list])
       isReset ? setPage(2) : setPage(p => p + 1)
       setHasMore(list.length >= rows)
+      setLoaded(true)
     } catch (e) {
       console.error('Failed to fetch:', e)
       if (isReset) setData([])
@@ -205,9 +220,9 @@ export function LeaveQueryPage() {
             <div className="overflow-x-auto bg-white/40 dark:bg-gray-800/40">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-800/80">
-                    {['申请人', '部门', '工单号', '类型', '开始时间', '结束时间', '时长(h)', '剩余调休(h)', '状态', '岗位'].map(h => (
-                      <th key={h} className="px-4 py-3.5 text-center text-xs font-light tracking-wide text-gray-500 dark:text-gray-400 uppercase bg-transparent">{h}</th>
+                  <tr className="bg-gradient-to-r from-blue-100 to-purple-100/50 dark:from-gray-700/50 dark:to-purple-900/50 border-b border-blue-200/30 dark:border-purple-800/30">
+                    {['申请人', '部门', '工单号', '类型', '时间范围', '时长(h)', '剩余调休(h)', '状态', '岗位'].map(h => (
+                      <th key={h} className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">{h}</th>
                     ))}</tr>
                 </thead>
                 <tbody>
@@ -219,23 +234,22 @@ export function LeaveQueryPage() {
                     >
                       <td className="px-4 py-3.5 text-center">
                         <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-green-500 to-teal-500 text-white text-xs font-medium shadow-sm">{item.user_name?.charAt(0) || '-'}</span>
-                        <span className="ml-2 font-light tracking-wide text-gray-800 dark:text-gray-100">{item.user_name || '-'}</span>
+                        <span className="ml-2 font-medium text-gray-900 dark:text-white">{item.user_name || '-'}</span>
                       </td>
-                      <td className="px-4 py-3.5 text-center font-light tracking-wide text-gray-500 dark:text-gray-400">{item.org_name || '-'}</td>
+                      <td className="px-4 py-3.5 text-center text-muted-foreground dark:text-gray-400">{item.org_name || '-'}</td>
                       <td className="px-4 py-3.5 text-center">
-                        <span className="inline-block px-2 py-1 rounded-md bg-gray-100 dark:bg-gray-700 font-mono text-xs font-light text-gray-600 dark:text-gray-300">{item.sn || '-'}</span>
+                        <span className="inline-block px-2 py-1 rounded-md bg-gray-100 dark:bg-gray-700 font-mono text-xs text-gray-600 dark:text-gray-300">{item.sn || '-'}</span>
                       </td>
-                      <td className="px-4 py-3.5 text-center font-light tracking-wide text-gray-800 dark:text-gray-100">{item.leave_type$$text || '-'}</td>
-                      <td className="px-4 py-3.5 text-center font-mono text-xs font-light tracking-wide text-gray-600 dark:text-gray-300">{formatTime(item.leave_start_time, item.leave_end_time).split(' - ')[0]}</td>
-                      <td className="px-4 py-3.5 text-center font-mono text-xs font-light tracking-wide text-gray-600 dark:text-gray-300">{formatTime(item.leave_start_time, item.leave_end_time).split(' - ')[1] || '-'}</td>
+                      <td className="px-4 py-3.5 text-center text-gray-900 dark:text-white">{item.leave_type$$text || '-'}</td>
+                      <td className="px-4 py-3.5 text-center">{formatTime(item.leave_start_time, item.leave_end_time)}</td>
                       <td className="px-4 py-3.5 text-center">
-                        <span className="inline-block min-w-[2rem] px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-mono text-sm font-light">{item.leave_hours || 0}</span>
+                        <span className="inline-block min-w-[2rem] px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-mono text-sm">{item.leave_hours || 0}</span>
                       </td>
                       <td className="px-4 py-3.5 text-center">
-                        <span className="inline-block min-w-[2rem] px-2 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 font-mono text-sm font-light">{item.tx_time || 0}</span>
+                        <span className="inline-block min-w-[2rem] px-2 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 font-mono text-sm">{item.tx_time || 0}</span>
                       </td>
                       <td className="px-4 py-3.5 text-center"><StatusBadge status={item.hddev_proc_status} /></td>
-                      <td className="px-4 py-3.5 text-center font-light tracking-wide text-gray-500 dark:text-gray-400">{item.job || '-'}</td>
+                      <td className="px-4 py-3.5 text-center text-muted-foreground dark:text-gray-400">{item.job || '-'}</td>
                     </motion.tr>
                   ))}
                 </tbody>
@@ -244,7 +258,7 @@ export function LeaveQueryPage() {
             <div ref={sentinelRef} className="h-4" />
             {loading && <div className="py-4 text-center"><div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 dark:bg-gray-700/50"><Loader2 className="w-4 h-4 animate-spin text-gray-500" /><span className="text-sm font-light text-gray-500">加载中...</span></div></div>}
             {!hasMore && data.length > 0 && <div className="py-3 text-center text-xs font-light text-gray-400 dark:text-gray-500">— 没有更多数据了 —</div>}
-            {data.length === 0 && <div className="flex flex-col items-center justify-center py-16"><div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center mb-4"><FileText className="w-8 h-8 text-gray-400" /></div><p className="text-sm font-light text-gray-400 dark:text-gray-500">暂无数据</p></div>}
+            {loaded && !loading && data.length === 0 && <div className="flex flex-col items-center justify-center py-16"><div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center mb-4"><FileText className="w-8 h-8 text-gray-400" /></div><p className="text-sm font-light text-gray-400 dark:text-gray-500">暂无数据</p></div>}
           </>
         )}
       </Card>
