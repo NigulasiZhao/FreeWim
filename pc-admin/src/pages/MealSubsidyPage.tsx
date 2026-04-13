@@ -100,7 +100,7 @@ export function MealSubsidyPage() {
   }, [year, month, periodStart, periodEnd, displayMonth, processItems])
 
   // 近一年数据
-  const [yearlyData, setYearlyData] = useState<{ month: string; overtimeFee: number; subsidy: number }[]>([])
+  const [yearlyData, setYearlyData] = useState<{ month: string; displayMonth: string; overtimeFee: number; subsidy: number }[]>([])
 
   useEffect(() => {
     // 计算近一年的日期范围: 去年次月26日至本月25日

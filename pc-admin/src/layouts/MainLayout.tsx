@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion'
+import { motion, AnimatePresence, useMotionValue } from 'framer-motion'
 import {
   LayoutDashboard,
   Clock,
@@ -13,7 +13,6 @@ import {
   Timer,
   Menu,
   X,
-  ChevronLeft,
   Sun,
   Moon,
   Utensils,
@@ -42,7 +41,6 @@ interface SidebarProps {
 
 function Sidebar({ isOpen, onClose, isDark }: SidebarProps) {
   const dragX = useMotionValue(0)
-  const dragOpacity = useTransform(dragX, [-200, 0], [0, 1])
 
   const handleDragEnd = (_: unknown, info: { offset: { x: number } }) => {
     if (info.offset.x < -100) {
