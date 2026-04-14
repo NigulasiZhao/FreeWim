@@ -43,6 +43,17 @@ svelte-overtime-leave/**/*.local
 # Vite cache files
 svelte-overtime-leave/node_modules/.vite/
 
+# FreeWimAPP (Svelte mobile)
+FreeWimAPP/node_modules/
+FreeWimAPP/.vite/
+FreeWimAPP/dist/
+FreeWimAPP/build/
+
+# FreeWimPC (React admin)
+FreeWimPC/node_modules/
+FreeWimPC/.vite/
+FreeWimPC/dist/
+
 # MCP config
 .mcp.json
 
