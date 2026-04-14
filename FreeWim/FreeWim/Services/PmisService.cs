@@ -158,7 +158,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 FROM ConstantGroups
                 WHERE grp = (SELECT grp FROM TargetGroup)";
             var lastRestDay = dbConnection.Query<DateTime?>(sql).FirstOrDefault() ?? tomorrow;
-            var startTime = DateTime.Now;
+            var startTime = new DateTime(lastRestDay.Year, lastRestDay.Month, lastRestDay.Day, 00, 00, 00);
             var endTime = new DateTime(lastRestDay.Year, lastRestDay.Month, lastRestDay.Day, 23, 59, 59);
 
             var listOfPersonnel = configuration.GetSection("ListOfPersonnel").Get<List<ListOfPersonnel>>() ?? [];
@@ -177,7 +177,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 .ToDictionary(p => p.RealName!, p => p.FlowerName ?? p.RealName);
 
             var lines = new List<string>();
-            foreach (var row in rows)
+            foreach (var row in rows) 
             {
                 var realName = row["user_id$$text"]?.ToString() ?? string.Empty;
                 if (!nameMap.ContainsKey(realName)) continue;
