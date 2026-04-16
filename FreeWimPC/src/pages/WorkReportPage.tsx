@@ -114,8 +114,8 @@ const DAILY_COLUMNS: ColumnDef[] = [
   )},
   { key: 'submitTime', label: '提交时间', align: 'center', sortable: true, render: (r) => r.submitTime ? new Date(r.submitTime * 1000).toLocaleTimeString('zh-CN', { hour12: false }) : '-' },
   { key: 'status', label: '状态', align: 'center', sortable: true, render: (r) => (
-    <span className={cn('px-2 py-0.5 rounded text-xs font-medium', r.status === 1 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400')}>
-      {r.status === 1 ? '已上报' : '未上报'}
+    <span className={cn('px-2 py-0.5 rounded text-xs font-medium', (r.status as any) == '1' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400')}>
+      {(r.status as any) == '1' ? '已上报' : '未上报'}
     </span>
   )},
 ]

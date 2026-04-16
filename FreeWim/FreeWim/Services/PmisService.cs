@@ -177,7 +177,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 .ToDictionary(p => p.RealName!, p => p.FlowerName ?? p.RealName);
 
             var lines = new List<string>();
-            foreach (var row in rows) 
+            foreach (var row in rows)
             {
                 var realName = row["user_id$$text"]?.ToString() ?? string.Empty;
                 if (!nameMap.ContainsKey(realName)) continue;
@@ -409,7 +409,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             { "subject_matter", Content },
             { "reason", "1" },
             { "order_no", orderNo },
-            { "remark", "" },
+            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
             { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
             { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" },
             { "position$$text", "公司" },
@@ -471,7 +471,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             { "subject_matter", Content },
             { "reason", "1" },
             { "order_no", orderNo },
-            { "remark", "" },
+            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
             { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
             { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" },
             { "position$$text", "公司" },
@@ -584,7 +584,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             { "subject_matter", Content },
             { "reason", "1" },
             { "order_no", orderNo },
-            { "remark", "" },
+            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
             { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
             { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" },
             { "position$$text", "公司" },
@@ -1206,7 +1206,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 };
                 var res = chatClient.GetResponseAsync(chatHistory, chatOptions).Result;
                 if (string.IsNullOrWhiteSpace(res?.Text)) continue;
-                var workContent = res.Text;
+                var workContent = projectInfo.project_name == "" ? DateTime.Now.Year.ToString() + "年度计划" + res.Text : res.Text;
                 if (string.IsNullOrEmpty(workContent)) continue;
                 var insertId = OvertimeWork_Insert(projectInfo, zentaoInfo.Id.ToString(), workContent, isDayRest, ApplicationDate);
                 if (string.IsNullOrEmpty(insertId)) continue;
