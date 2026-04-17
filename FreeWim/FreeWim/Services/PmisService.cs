@@ -1206,7 +1206,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 };
                 var res = chatClient.GetResponseAsync(chatHistory, chatOptions).Result;
                 if (string.IsNullOrWhiteSpace(res?.Text)) continue;
-                var workContent = projectInfo.project_name == "" ? DateTime.Now.Year.ToString() + "年度计划" + res.Text : res.Text;
+                var workContent = projectInfo.project_name == "GIS外业管理系统" ? DateTime.Now.Year.ToString() + "年度计划" + res.Text : res.Text;
                 if (string.IsNullOrEmpty(workContent)) continue;
                 var insertId = OvertimeWork_Insert(projectInfo, zentaoInfo.Id.ToString(), workContent, isDayRest, ApplicationDate);
                 if (string.IsNullOrEmpty(insertId)) continue;
