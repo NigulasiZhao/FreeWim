@@ -27,6 +27,10 @@ interface OvertimeItem {
   approval_user_id$$text: string
   plan_approval_opinion?: string
   approval_opinion?: string
+  contract_id?: string
+  contract_unit?: string
+  project_name?: string
+  remark?: string
 }
 
 const formatTime = (start: string | undefined, end: string | undefined) => {
@@ -97,6 +101,10 @@ const DetailModal = ({ item, onClose }: { item: OvertimeItem; onClose: () => voi
             ['时间范围', formatTime(item.plan_start_time, item.plan_end_time)],
             ['计划时长', `${item.plan_work_overtime_hour || 0} 小时`],
             ['加班事由', item.subject_matter || '无'],
+            ...(item.contract_id ? [['合同ID', item.contract_id] as [string, string]] : []),
+            ...(item.contract_unit ? [['合同单位', item.contract_unit] as [string, string]] : []),
+            ...(item.project_name ? [['项目名称', item.project_name] as [string, string]] : []),
+            ...(item.remark ? [['备注', item.remark] as [string, string]] : []),
             ...(item.plan_approval_opinion ? [['审批意见', item.plan_approval_opinion] as [string, string]] : []),
           ]} status={item.plan_is_pass} />
           <InfoCard title="实际执行" color="purple" icon="⏱️" items={item.start_time ? [
