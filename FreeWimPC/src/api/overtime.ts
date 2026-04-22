@@ -17,6 +17,38 @@ export async function queryOvertimePlan(params: {
   }>('/api/Overtime/QueryOvertimePlan', params)
 }
 
+// 查询BPM流程实例详情
+export async function getBpmInstanceDetail(businessKey: string) {
+  return api.get<Array<{
+    id?: string
+    variables?: {
+      $$formHtmlId?: {
+        value?: string
+      }
+      [key: string]: unknown
+    }
+    [key: string]: unknown
+  }>>('/api/PmisAndZentao/GetBpmInstanceDetail', { businessKey })
+}
+
+// 查询BPM流程审批历史
+export async function getBpmInstanceHistory(id: string, formHtmlId: string) {
+  return api.get<Array<{
+    task?: {
+      activityName?: string
+      assignee?: string
+      endTime?: number
+      endDate?: string
+      activityId?: string
+    }
+    comments?: Array<{
+      message?: string
+      user?: string
+      createTime?: string
+    }>
+  }>>('/api/PmisAndZentao/GetBpmInstanceHistory', { id, formHtmlId })
+}
+
 // 取消加班自动申请
 export async function cancelOverTimeWork(data: {
   date: string

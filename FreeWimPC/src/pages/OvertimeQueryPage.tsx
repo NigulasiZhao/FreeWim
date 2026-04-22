@@ -5,7 +5,17 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Calendar, RangeValue } from '@/components/ui/calendar'
-import { queryOvertimePlan } from '@/api/overtime'
+import { queryOvertimePlan, getBpmInstanceDetail, getBpmInstanceHistory } from '@/api/overtime'
+
+interface BpmHistoryItem {
+  activityName?: string
+  activityType?: string
+  assignee?: string
+  endTime?: string
+  comment?: string
+  result?: string
+  duration?: number
+}
 
 interface OvertimeItem {
   user_id$$text: string
@@ -31,6 +41,7 @@ interface OvertimeItem {
   contract_unit?: string
   project_name?: string
   remark?: string
+  hddev_business_key?: string
 }
 
 const formatTime = (start: string | undefined, end: string | undefined) => {
@@ -41,7 +52,6 @@ const formatTime = (start: string | undefined, end: string | undefined) => {
       return { date, time: (time || '00:00').substring(0, 5) }
     }
     const sd = getDateTime(start), ed = getDateTime(end)
-    // 日期用浅色，时间用深色，区分日期和时间
     if (sd.date === ed.date) {
       return (
         <>
@@ -61,6 +71,22 @@ const formatTime = (start: string | undefined, end: string | undefined) => {
   }
 }
 
+const formatDateTime = (s: string | undefined) => {
+  if (!s) return '-'
+  try {
+    const date = new Date(s)
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  } catch {
+    return s
+  }
+}
+
 const StatusBadge = ({ status }: { status: string }) => {
   const cls = status === '1' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
     : status === '0' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
@@ -69,7 +95,79 @@ const StatusBadge = ({ status }: { status: string }) => {
   return <span className={`px-2 py-0.5 rounded text-xs ${cls}`}>{text}</span>
 }
 
-const DetailModal = ({ item, onClose }: { item: OvertimeItem; onClose: () => void }) => (
+const formatDuration = (ms: number | undefined) => {
+  if (!ms) return ''
+  const s = Math.floor(ms / 1000)
+  if (s < 60) return `${s}秒`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m}分钟`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}小时${m % 60 > 0 ? (m % 60) + '分钟' : ''}`
+  const d = Math.floor(h / 24)
+  return `${d}天${h % 24 > 0 ? (h % 24) + '小时' : ''}`
+}
+
+const DetailModal = ({ item, onClose }: { item: OvertimeItem; onClose: () => void }) => {
+  const [bpmLoading, setBpmLoading] = useState(false)
+  const [bpmError, setBpmError] = useState('')
+  const [historyList, setHistoryList] = useState<BpmHistoryItem[]>([])
+
+  useEffect(() => {
+    if (!item.hddev_business_key) return
+    let cancelled = false
+    setBpmLoading(true)
+    setBpmError('')
+
+    getBpmInstanceDetail(item.hddev_business_key!)
+      .then((res: any) => {
+        if (cancelled) return
+        const row = res?.[0] as any
+        if (!row) return null
+
+        const vars = row.variables
+        const formHtmlId = vars?.$$formHtmlId?.value
+
+        if (formHtmlId && row?.id) {
+          return getBpmInstanceHistory(row.id, formHtmlId)
+        }
+        return null
+      })
+      .then((historyRes: any) => {
+        if (cancelled) return
+        if (historyRes) {
+          const list: BpmHistoryItem[] = historyRes.map((item: any) => {
+            const isUserTask = item.task?.activityType === 'userTask'
+            const assignee = isUserTask
+              ? (item.task?.assignee ? item.variables?.complete_nm : item.variables?.approval_user_id$$text)
+              : item.variables?.creator_nm
+            const result = isUserTask
+              ? (item.variables?.plan_is_pass === '1' ? '通过' : item.variables?.is_pass === '1' ? '通过' : '待审批')
+              : '提交'
+            return {
+              activityName: item.task?.activityName,
+              activityType: item.task?.activityType,
+              assignee,
+              endTime: item.task?.endDate,
+              comment: item.variables?.approval_opinion || item.variables?.plan_approval_opinion || '',
+              result,
+              duration: item.task?.durationInMillis
+            }
+          })
+          setHistoryList(list)
+        }
+      })
+      .catch(err => {
+        if (!cancelled) setBpmError('加载审批记录失败')
+        console.error('BPM load error:', err)
+      })
+      .finally(() => {
+        if (!cancelled) setBpmLoading(false)
+      })
+
+    return () => { cancelled = true }
+  }, [item.hddev_business_key])
+
+  return (
   <motion.div
     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
     className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
@@ -96,7 +194,65 @@ const DetailModal = ({ item, onClose }: { item: OvertimeItem; onClose: () => voi
         </div>
       </div>
       <div className="flex-1 overflow-y-auto p-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="md:col-span-1">
+            <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm sticky top-0">
+              <h3 className="text-sm text-gray-600 dark:text-gray-300 mb-4 flex items-center gap-2">
+                <span>🔄</span>审批流程
+              </h3>
+              {bpmLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary mr-2" />
+                  <span className="text-sm text-gray-500">加载审批记录...</span>
+                </div>
+              ) : bpmError ? (
+                <div className="flex items-center justify-center py-8 text-red-500 text-sm">{bpmError}</div>
+              ) : historyList.length > 0 ? (
+                <div className="relative">
+                  <div className="absolute left-4 top-3 bottom-3 w-0.5 bg-gradient-to-b from-blue-500 via-purple-500 to-green-500" />
+                  <div className="space-y-4">
+                    {historyList.filter(r => r.activityName && r.activityType !== 'exclusiveGateway').map((record, idx) => (
+                      <div key={idx} className="relative flex items-start gap-4 pl-10">
+                        <div className={`absolute left-2.5 w-3 h-3 rounded-full border-2 border-white dark:border-gray-800 ${
+                          idx === 0 ? 'bg-green-500' :
+                          idx === historyList.length - 1 ? 'bg-blue-500' : 'bg-purple-500'
+                        }`} />
+                        <div className="flex-1 pb-4">
+                          <div className="flex items-center justify-between">
+                            <span className="font-medium text-gray-800 dark:text-gray-100">{record.activityName || '(未知节点)'}</span>
+                            <span className={`text-xs px-2 py-0.5 rounded-full ${
+                              record.result === '通过' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : record.result === '待审批' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+                            }`}>{record.result || '待审批'}</span>
+                          </div>
+                          {record.assignee && (
+                            <div className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+                              {record.assignee}
+                            </div>
+                          )}
+                          {record.comment && (
+                            <div className="mt-1 p-2 bg-gray-50 dark:bg-gray-700/50 rounded text-sm text-gray-600 dark:text-gray-300">
+                              {record.comment}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-3 text-xs text-gray-400 mt-1">
+                            <span>{formatDateTime(record.endTime)}</span>
+                            {record.duration && record.activityType === 'userTask' && <span>处理时长: {formatDuration(record.duration)}</span>}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-8">
+                  <div className="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 flex items-center justify-center mb-3">📋</div>
+                  <p className="text-sm font-light text-gray-400 dark:text-gray-500">暂无审批记录</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="md:col-span-2 space-y-5">
           <InfoCard title="计划信息" color="blue" icon="📋" items={[
             ['时间范围', formatTime(item.plan_start_time, item.plan_end_time)],
             ['计划时长', `${item.plan_work_overtime_hour || 0} 小时`],
@@ -113,11 +269,13 @@ const DetailModal = ({ item, onClose }: { item: OvertimeItem; onClose: () => voi
             ['工作内容', item.real_subject_matter || '无'],
             ...(item.approval_opinion ? [['审批意见', item.approval_opinion] as [string, string]] : []),
           ] : []} status={item.is_pass} empty={!item.start_time} />
+          </div>
         </div>
       </div>
     </motion.div>
   </motion.div>
 )
+}
 
 const InfoCard = ({ title, color: _color, icon, items, status, empty }: { title: string; color: 'blue' | 'purple'; icon: string; items: [string, React.ReactNode][]; status?: string; empty?: boolean }) => (
   <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm">

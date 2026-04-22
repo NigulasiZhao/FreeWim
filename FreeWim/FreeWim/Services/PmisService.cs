@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Npgsql;
 using JsonSerializer = System.Text.Json.JsonSerializer;
+using System.Text.Json;
 
 namespace FreeWim.Services;
 
@@ -1349,5 +1350,49 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
 
         var content = await response.Content.ReadAsStringAsync();
         return JObject.Parse(content);
+    }
+
+    /// <summary>
+    /// 查询BPM流程实例详情
+    /// </summary>
+    public async Task<JsonElement> GetBpmInstanceDetailAsync(string businessKey)
+    {
+        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+        var token = tokenService.GetAdminTokenAsync();
+
+        var httpHelper = new HttpRequestHelper();
+        var response = await httpHelper.PostAsync(
+            $"{pmisInfo.Url}/bpm/customize-api/instance/query2?businessKey={businessKey}&index=1&size=50&noSubformField=",
+            new {},
+            new Dictionary<string, string>
+            {
+                { "uniwaterUtoken", token ?? string.Empty }
+            }
+        );
+
+        var content = await response.Content.ReadAsStringAsync();
+        //JsonDocument.Parse(content).RootElement.Clone()
+        return JsonDocument.Parse(content).RootElement.Clone();
+    }
+
+    /// <summary>
+    /// 查询BPM流程审批历史
+    /// </summary>
+    public async Task<JsonElement> GetBpmInstanceHistoryAsync(string id,string formHtmlId)
+    {
+        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+        var token = tokenService.GetAdminTokenAsync();
+
+        var httpHelper = new HttpRequestHelper();
+        var response = await httpHelper.GetAsync(
+            $"{pmisInfo.Url}/bpm/customize-api/instance/{id}/history?formHtmlId={formHtmlId}&noSubformField=",
+            new Dictionary<string, string>
+            {
+                { "uniwaterUtoken", token ?? string.Empty }
+            }
+        );
+
+        var content = await response.Content.ReadAsStringAsync();
+        return JsonDocument.Parse(content).RootElement.Clone();
     }
 }

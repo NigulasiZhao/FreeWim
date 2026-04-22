@@ -86,6 +86,28 @@ public class PmisAndZentaoController(
     }
 
     [Tags("PMIS")]
+    [EndpointSummary("查询BPM流程实例详情")]
+    [HttpGet]
+    public async Task<IActionResult> GetBpmInstanceDetail(string businessKey)
+    {
+        if (string.IsNullOrEmpty(businessKey))
+            return BadRequest("businessKey不能为空");
+        var result = await pmisService.GetBpmInstanceDetailAsync(businessKey);
+        return Ok(result);
+    }
+
+    [Tags("PMIS")]
+    [EndpointSummary("查询BPM流程审批历史")]
+    [HttpGet]
+    public async Task<IActionResult> GetBpmInstanceHistory(string id, string formHtmlId)
+    {
+        if (string.IsNullOrEmpty(formHtmlId))
+            return BadRequest("formHtmlId不能为空");
+        var result = await pmisService.GetBpmInstanceHistoryAsync(id,formHtmlId);
+        return Ok(result);
+    }
+
+    [Tags("PMIS")]
     [EndpointSummary("根据日期计算工时")]
     [HttpGet]
     public double GetWorkHoursByDate(DateTime date)
@@ -478,22 +500,22 @@ public class PmisAndZentaoController(
         var targetUrl = pmisInfo.Url.TrimEnd('/') + "/unioa/job/userWorkSum/queryJobUserWorkSum";
         var httpHelper = new HttpRequestHelper();
         var postResponse = httpHelper.PostAsync(targetUrl, new
+        {
+            index = 1,
+            size = -1,
+            conditions = Array.Empty<object>(),
+            order = Array.Empty<object>(),
+            data = new
             {
-                index = 1,
-                size = -1,
-                conditions = Array.Empty<object>(),
-                order = Array.Empty<object>(),
-                data = new
-                {
-                    systemId = (string?)null,
-                    groupId = (string?)null,
-                    classId = (string?)null,
-                    time = new[] { input.StartDate, input.EndDate },
-                    restDay = false,
-                    beginDate = input.StartDate,
-                    endDate = input.EndDate
-                }
-            },
+                systemId = (string?)null,
+                groupId = (string?)null,
+                classId = (string?)null,
+                time = new[] { input.StartDate, input.EndDate },
+                restDay = false,
+                beginDate = input.StartDate,
+                endDate = input.EndDate
+            }
+        },
             new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
             .Result;
 
@@ -514,19 +536,19 @@ public class PmisAndZentaoController(
         var targetUrl = pmisInfo.Url.TrimEnd('/') + "/unioa/job/userWorkSum/queryUserWorkSumDetail";
         var httpHelper = new HttpRequestHelper();
         var postResponse = httpHelper.PostAsync(targetUrl, new
+        {
+            index = 1,
+            size = -1,
+            conditions = Array.Empty<object>(),
+            order = Array.Empty<object>(),
+            data = new
             {
-                index = 1,
-                size = -1,
-                conditions = Array.Empty<object>(),
-                order = Array.Empty<object>(),
-                data = new
-                {
-                    systemId = (string?)null,
-                    groupId = (string?)null,
-                    classId = (string?)null,
-                    createDate = input.CreateDate
-                }
-            },
+                systemId = (string?)null,
+                groupId = (string?)null,
+                classId = (string?)null,
+                createDate = input.CreateDate
+            }
+        },
             new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
             .Result;
 
@@ -547,23 +569,23 @@ public class PmisAndZentaoController(
         var targetUrl = pmisInfo.Url.TrimEnd('/') + "/unioa/job/userWorkWeekSum/queryJobUserWorkWeekSum";
         var httpHelper = new HttpRequestHelper();
         var postResponse = httpHelper.PostAsync(targetUrl, new
+        {
+            index = 1,
+            size = -1,
+            conditions = Array.Empty<object>(),
+            order = Array.Empty<object>(),
+            data = new
             {
-                index = 1,
-                size = -1,
-                conditions = Array.Empty<object>(),
-                order = Array.Empty<object>(),
-                data = new
-                {
-                    systemId = (string?)null,
-                    groupId = (string?)null,
-                    classId = (string?)null,
+                systemId = (string?)null,
+                groupId = (string?)null,
+                classId = (string?)null,
 
-                    time = new[] { input.StartDate, input.EndDate },
-                    restDay = false,
-                    beginDate = input.StartDate,
-                    endDate = input.EndDate
-                }
-            },
+                time = new[] { input.StartDate, input.EndDate },
+                restDay = false,
+                beginDate = input.StartDate,
+                endDate = input.EndDate
+            }
+        },
             new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
             .Result;
 
@@ -584,19 +606,19 @@ public class PmisAndZentaoController(
         var targetUrl = pmisInfo.Url.TrimEnd('/') + "/unioa/job/userWorkWeekSum/queryUserWorkWeekSumDetail";
         var httpHelper = new HttpRequestHelper();
         var postResponse = httpHelper.PostAsync(targetUrl, new
+        {
+            index = 1,
+            size = -1,
+            conditions = Array.Empty<object>(),
+            order = Array.Empty<object>(),
+            data = new
             {
-                index = 1,
-                size = -1,
-                conditions = Array.Empty<object>(),
-                order = Array.Empty<object>(),
-                data = new
-                {
-                    systemId = (string?)null,
-                    groupId = (string?)null,
-                    classId = (string?)null,
-                    weekStart = input.WeekStart
-                }
-            },
+                systemId = (string?)null,
+                groupId = (string?)null,
+                classId = (string?)null,
+                weekStart = input.WeekStart
+            }
+        },
             new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
             .Result;
 
@@ -617,16 +639,16 @@ public class PmisAndZentaoController(
         var targetUrl = pmisInfo.Url.TrimEnd('/') + "/uniwim/message/useSta/orgPage";
         var httpHelper = new HttpRequestHelper();
         var postResponse = httpHelper.PostAsync(targetUrl, new
+        {
+            index = 1,
+            size = -1,
+            data = new
             {
-                index = 1,
-                size = -1,
-                data = new
-                {
-                    endTime = input.EndTime,
-                    startTime = input.StartTime,
-                    orgIds = input.OrgIds
-                }
-            },
+                endTime = input.EndTime,
+                startTime = input.StartTime,
+                orgIds = input.OrgIds
+            }
+        },
             new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
             .Result;
         var result = postResponse.Content.ReadAsStringAsync().Result;
@@ -646,16 +668,16 @@ public class PmisAndZentaoController(
         var targetUrl = pmisInfo.Url.TrimEnd('/') + "/uniwim/message/useSta/personPage";
         var httpHelper = new HttpRequestHelper();
         var postResponse = httpHelper.PostAsync(targetUrl, new
+        {
+            index = 1,
+            size = -1,
+            data = new
             {
-                index = 1,
-                size = -1,
-                data = new
-                {
-                    endTime = input.EndTime,
-                    startTime = input.StartTime,
-                    orgIds = input.OrgIds
-                }
-            },
+                endTime = input.EndTime,
+                startTime = input.StartTime,
+                orgIds = input.OrgIds
+            }
+        },
             new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
             .Result;
         var result = postResponse.Content.ReadAsStringAsync().Result;
@@ -675,20 +697,20 @@ public class PmisAndZentaoController(
         var targetUrl = pmisInfo.Url.TrimEnd('/') + "/hd-oa/api/oaStatistics/queryWebRangeTotalList";
         var httpHelper = new HttpRequestHelper();
         var postResponse = httpHelper.PostAsync(targetUrl, new
+        {
+            index = 1,
+            size = 1000,
+            conditions = Array.Empty<object>(),
+            order = new[] { new { Field = input.OrderField ?? "workTime" } },
+            data = new
             {
-                index = 1,
-                size = 1000,
-                conditions = Array.Empty<object>(),
-                order = new[] { new { Field = input.OrderField ?? "workTime" } },
-                data = new
-                {
-                    type = "",
-                    groupIds = input.GroupIds ?? new[] { "67" },
-                    checkIds = input.CheckIds ?? new[] { 433 },
-                    startDate = input.StartDate,
-                    endDate = input.EndDate
-                }
-            },
+                type = "",
+                groupIds = input.GroupIds ?? new[] { "67" },
+                checkIds = input.CheckIds ?? new[] { 433 },
+                startDate = input.StartDate,
+                endDate = input.EndDate
+            }
+        },
             new Dictionary<string, string> { { "uniwater_utoken", tokenService.GetAdminTokenAsync() ?? string.Empty } })
             .Result;
 
