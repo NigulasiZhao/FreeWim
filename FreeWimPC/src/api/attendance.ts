@@ -100,3 +100,21 @@ export async function getDailyTop20WorkHours(params: {
 export async function getPunchCardQuery(date: string, sn: string) {
   return api.get<{ items: AttendanceRecord[] }>('/api/AttendanceRecord/PunchCardQuery', { date, sn })
 }
+
+// 加班打卡统计
+export type OvertimePunchCardItem = {
+  userName: string
+  pin: string
+  [date: string]: number
+}
+
+export async function getOvertimePunchCardStats(params: {
+  startDate: string
+  endDate: string
+  sn?: string
+}) {
+  return api.get<{
+    dates: string[]
+    items: OvertimePunchCardItem[]
+  }>('/api/AttendanceRecord/GetOvertimePunchCardStats', params)
+}

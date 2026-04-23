@@ -362,7 +362,8 @@ public class AttendanceRecordController(
                     new
                     {
                         starttime = DateTime.Now.ToString("yyyy-MM-dd 00:00:00"),
-                        endtime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+                        endtime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                        sn = pmisInfo.ZkSN
                     });
 
                 var result = await response.Content.ReadAsStringAsync();
@@ -445,6 +446,21 @@ public class AttendanceRecordController(
     public ActionResult GetDailyTop20WorkHours(string startTime, string endTime, string? orgName = null)
     {
         var result = attendanceService.GetDailyTop20WorkHours(startTime, endTime, orgName);
+        return Json(new { ret = 0, data = result });
+    }
+
+    /// <summary>
+    /// 加班数据统计-打卡超过19:30
+    /// </summary>
+    /// <param name="startDate">开始日期</param>
+    /// <param name="endDate">结束日期</param>
+    /// <returns>返回每人每日的加班打卡数据</returns>
+    [Tags("考勤")]
+    [EndpointSummary("加班打卡统计")]
+    [HttpGet]
+    public async Task<ActionResult> GetOvertimePunchCardStats(string startDate, string endDate, string? sn = null)
+    {
+        var result = await attendanceService.GetOvertimePunchCardStats(startDate, endDate, sn);
         return Json(new { ret = 0, data = result });
     }
 }

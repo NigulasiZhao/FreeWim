@@ -31,6 +31,7 @@ const menuItems = [
   { id: 'zhengzhou-punch-card', label: '郑州打卡查询', icon: MapPin, path: '/punch-card' },
   { id: 'pmis-work-time', label: 'PMIS工时', icon: Timer, path: '/pmis-work-time' },
   { id: 'meal-subsidy', label: '餐补查询', icon: Utensils, path: '/meal-subsidy' },
+  { id: 'meal-subsidy-overview', label: '餐补总览', icon: Utensils, path: '/meal-subsidy-overview' },
 ]
 
 interface SidebarProps {

@@ -42,7 +42,8 @@ public class AttendanceService(
             new
             {
                 starttime = startDateTime.ToString("yyyy-MM-dd HH:mm:ss"),
-                endtime = endDateTime.ToString("yyyy-MM-dd HH:mm:ss")
+                endtime = endDateTime.ToString("yyyy-MM-dd HH:mm:ss"),
+                sn = sn
             });
 
         var result = await response.Content.ReadAsStringAsync();
@@ -1500,5 +1501,143 @@ limit 10;";
         {
             return new { jobId = "", SelectTime = input.SelectTime, message = "登记失败,请选择时间" };
         }
+    }
+
+    /// <summary>
+    /// 加班打卡统计-获取日期范围内打卡超过19:30的人员数据
+    /// </summary>
+    /// <param name="startDate">开始日期</param>
+    /// <param name="endDate">结束日期</param>
+    /// <param name="sn">打卡机SN（可选）</param>
+    /// <returns>返回每人每日的加班打卡数据</returns>
+    public async Task<object> GetOvertimePunchCardStats(string startDate, string endDate, string? sn = null)
+    {
+        var start = DateTime.Parse(startDate);
+        var end = DateTime.Parse(endDate);
+
+        // 如果没有提供SN，使用配置文件中的默认值
+        if (string.IsNullOrEmpty(sn))
+        {
+            var pmisConfig = configuration.GetSection("PMISInfo").Get<PMISInfo>();
+            sn = pmisConfig?.ZkSN;
+        }
+
+        using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
+
+        // 第一步：从attendancerecordday获取checkinrule不是"休息"的日期
+        var workDates = dbConnection.Query<string>(
+            @"SELECT TO_CHAR(attendancedate, 'yyyy-MM-dd') as date
+              FROM public.attendancerecordday
+              WHERE attendancedate BETWEEN @startDate AND @endDate
+                AND checkinrule <> '休息'
+              GROUP BY attendancedate
+              ORDER BY attendancedate",
+            new { startDate = start, endDate = end }).ToList();
+
+        if (workDates.Count == 0)
+        {
+            return new { dates = new List<string>(), items = new List<object>() };
+        }
+
+        // 第二步：从打卡机获取日期范围内的打卡数据
+        var httpRequestHelper = new HttpRequestHelper();
+        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+
+        var allPunchCards = new List<ZktItem>();
+
+        // 按天获取打卡数据
+        foreach (var date in workDates)
+        {
+            var currentDate = DateTime.Parse(date);
+            var startDateTime = currentDate;
+            var endDateTime = currentDate.AddDays(1).AddSeconds(-1);
+
+            try
+            {
+                var requestBody = new
+                {
+                    starttime = startDateTime.ToString("yyyy-MM-dd HH:mm:ss"),
+                    endtime = endDateTime.ToString("yyyy-MM-dd HH:mm:ss"),
+                    sn = sn
+                };
+
+                // 如果提供了SN，则添加到请求参数中
+                var url = pmisInfo.ZkUrl + "/api/v2/transaction/get/?key=" + pmisInfo.ZkKey;
+
+                var response = await httpRequestHelper.PostAsync(url, requestBody);
+
+                var result = await response.Content.ReadAsStringAsync();
+                var resultModel = JsonConvert.DeserializeObject<ZktResponse>(result);
+
+                if (resultModel?.Data?.Items != null)
+                {
+                    allPunchCards.AddRange(resultModel.Data.Items);
+                }
+            }
+            catch
+            {
+                // 忽略单日获取失败，继续获取其他日期
+            }
+        }
+
+        // 第三步：按人员和日期分组，筛选打卡时间大于19:30的
+        var overTimeThreshold = TimeSpan.FromHours(19).Add(TimeSpan.FromMinutes(30));
+
+        var groupedData = allPunchCards
+            .Where(r => !string.IsNullOrEmpty(r.Checktime) && DateTime.TryParse(r.Checktime, out var checkTime))
+            .Select(r => new
+            {
+                Pin = r.Pin,
+                Ename = r.Ename,
+                CheckTime = DateTime.Parse(r.Checktime!)
+            })
+            .GroupBy(r => new { r.Pin, r.Ename, Date = r.CheckTime.Date })
+            .Select(g =>
+            {
+                var hasOverTime = g.Any(x => x.CheckTime.TimeOfDay >= overTimeThreshold);
+                return new
+                {
+                    g.Key.Pin,
+                    g.Key.Ename,
+                    g.Key.Date,
+                    HasOverTime = hasOverTime
+                };
+            })
+            .ToList();
+
+        // 构建人员字典
+        var userInfo = groupedData
+            .GroupBy(r => r.Pin)
+            .ToDictionary(
+                g => g.Key,
+                g => g.First().Ename ?? string.Empty);
+
+        // 第四步：组装结果，按人和日期填充
+        var items = new List<object>();
+
+        foreach (var user in userInfo)
+        {
+            var row = new Dictionary<string, object>
+            {
+                ["userName"] = user.Value,
+                ["pin"] = user.Key
+            };
+
+            // 遍历每个工作日期，填充是否加班（15）
+            foreach (var date in workDates)
+            {
+                var currentDate = DateTime.Parse(date);
+                var hasOverTime = groupedData.Any(g =>
+                    g.Pin == user.Key &&
+                    g.Date == currentDate &&
+                    g.HasOverTime);
+
+                row[date] = hasOverTime ? 15 : 0;
+            }
+
+            items.Add(row);
+        }
+
+        return new { dates = workDates, items };
     }
 }
