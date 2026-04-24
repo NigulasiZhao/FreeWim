@@ -418,7 +418,7 @@ public class PmisAndZentaoController(
         var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
 
         // 取加班数据
-        var result = pmisService.GetOaWorkoverTime(startTime, endTime);
+        var result = pmisService.ExportOaWorkoverTime(startTime, endTime);
 
         // 构建 DataTable 和列配置
         var dataTable = new DataTable();

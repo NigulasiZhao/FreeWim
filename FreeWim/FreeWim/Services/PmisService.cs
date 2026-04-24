@@ -1123,6 +1123,92 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
         return result;
     }
 
+    public List<OaWorkoverTimeOutput> ExportOaWorkoverTime(string startTime = "", string endTime = "")
+    {
+        if (string.IsNullOrEmpty(startTime))
+            startTime = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 26).AddMonths(-1).ToString("yyyy-MM-dd");
+
+        if (string.IsNullOrEmpty(endTime))
+            endTime = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 25).ToString("yyyy-MM-dd");
+
+        var workovertimeresult = new Dictionary<string, double>();
+        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+        var httpHelper = new HttpRequestHelper();
+        var postResponse = httpHelper.PostAsync(pmisInfo.Url + $"/hddev/form/formobjectdata/oa_workovertime_plan_apply:15/query.json", new
+        {
+            index = 1,
+            size = 30,
+            conditions = new object[]
+                {
+                    new
+                    {
+                        Field = "start_time",
+                        Value = new[] { $"{startTime} 00:00:00", $"{endTime} 23:59:59" },
+                        Operate = "between",
+                        Relation = "and"
+                    },
+                    new
+                    {
+                        Field = "user_id",
+                        Value = pmisInfo.UserId,
+                        Operate = "=",
+                        Relation = "and"
+                    }
+                },
+            order = new object[]
+                {
+                    new
+                    {
+                        Field = "work_date",
+                        Type = -1
+                    },
+                    new
+                    {
+                        Field = "start_time",
+                        Type = -1
+                    }
+                },
+            conditionsSql = new string[] { }
+        },
+            new Dictionary<string, string> { { "token", tokenService.GetTokenAsync() ?? string.Empty }, { "uniwaterUtoken", tokenService.GetTokenAsync() ?? string.Empty } }).Result;
+        var json = JObject.Parse(postResponse.Content.ReadAsStringAsync().Result);
+        // 安全地取出 detailList
+        var detailList = json["Response"]?["rows"] as JArray;
+        if (detailList != null)
+            foreach (var historyitem in detailList)
+            {
+                var workDate = historyitem["work_date"]?.ToString();
+                var realtime = historyitem["realtime"]?.ToString();
+                if (!string.IsNullOrEmpty(workDate) && !string.IsNullOrEmpty(realtime))
+                    if (!workovertimeresult.ContainsKey(workDate))
+                        workovertimeresult.Add(workDate, double.Parse(realtime));
+            }
+
+        using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
+        var AttendancedateList = dbConnection.Query<OaWorkoverTimeOutput>($@"select
+                                                                                	to_char(ar.attendancedate ,'yyyy-mm-dd') as attendancedate,
+                                                                                	o.real_work_overtime_hour 
+                                                                                from
+                                                                                	public.attendancerecordday ar
+                                                                                left join overtimerecord o on to_char(ar.attendancedate ,'yyyy-mm-dd') = o.work_date 
+                                                                                where
+                                                                                	ar.attendancedate >= '{startTime}'
+                                                                                	and ar.attendancedate <= '{endTime}'
+                                                                                	and ar.checkinrule <> '休息'
+                                                                                order by
+                                                                                	ar.attendancedate asc").ToList();
+        var result = AttendancedateList.AsParallel().Select(item =>
+        {
+            if (item.Attendancedate != null && workovertimeresult.ContainsKey(item.Attendancedate))
+            {
+                item.Realtime = workovertimeresult[item.Attendancedate];
+                item.Amount = workovertimeresult[item.Attendancedate] >= 2 ? 15 : 0;
+            }
+
+            return item;
+        }).ToList();
+        return result;
+    }
     /// <summary>
     /// 自动提交加班申请
     /// 每30分钟一次，每日10：00至20：30内执行，如果当时不为休息日，且加班记录表内没有当时加班信息，则通过查询禅道任务表，并按照剩余工时倒序排列第一次条，按照该条任务内容，通过deepseek生成加班事由提交加班申请；申请成功后会进行推送通知
@@ -1363,7 +1449,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
         var httpHelper = new HttpRequestHelper();
         var response = await httpHelper.PostAsync(
             $"{pmisInfo.Url}/bpm/customize-api/instance/query2?businessKey={businessKey}&index=1&size=50&noSubformField=",
-            new {},
+            new { },
             new Dictionary<string, string>
             {
                 { "uniwaterUtoken", token ?? string.Empty }
@@ -1378,7 +1464,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
     /// <summary>
     /// 查询BPM流程审批历史
     /// </summary>
-    public async Task<JsonElement> GetBpmInstanceHistoryAsync(string id,string formHtmlId)
+    public async Task<JsonElement> GetBpmInstanceHistoryAsync(string id, string formHtmlId)
     {
         var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
         var token = tokenService.GetAdminTokenAsync();
