@@ -286,7 +286,7 @@ public class AttendanceService(
 
                 // 3. 计算差集：找出在 personList 中但不在数据库中的记录
                 var newRecords = personList
-                    .Where(p => !existingRecords.Contains((p.Ename, p.Checktime)))
+                    .Where(p => !existingRecords.Contains((p.Ename ?? "", p.Checktime ?? "")))
                     .ToList();
 
                 if (newRecords.Count == 0) return;
@@ -301,7 +301,7 @@ public class AttendanceService(
                     var staff = listOfPersonnel.FirstOrDefault(e => e.RealName == person.Ename);
                     if (staff != null)
                     {
-                        var timeStr = DateTime.Parse(person.Checktime).ToString("HH:mm:ss");
+                        var timeStr = DateTime.Parse(person.Checktime ?? "00:00:00").ToString("HH:mm:ss");
                         sbMessage.Append($"{staff.FlowerName}-打卡时间:{timeStr}\n");
                     }
 
@@ -310,7 +310,7 @@ public class AttendanceService(
                     {
                         Id = Guid.NewGuid(),
                         Name = person.Ename,
-                        Clockintime = DateTime.Parse(person.Checktime)
+                        Clockintime = DateTime.Parse(person.Checktime ?? "00:00:00")
                     });
                 }
 
@@ -1433,7 +1433,8 @@ limit 10;";
             var top20 = userCumulative
                 .OrderByDescending(kv => kv.Value)
                 .Take(20)
-                .Select(kv => {
+                .Select(kv =>
+                {
                     var info = userInfo[kv.Key];
                     return (object)new
                     {
@@ -1607,10 +1608,12 @@ limit 10;";
 
         // 构建人员字典
         var userInfo = groupedData
-            .GroupBy(r => r.Pin)
-            .ToDictionary(
-                g => g.Key,
-                g => g.First().Ename ?? string.Empty);
+    .GroupBy(r => r.Pin)
+    .ToDictionary(
+        g => g.Key!,
+        g => g.FirstOrDefault()?.Ename ?? string.Empty
+    );
+
 
         // 第四步：组装结果，按人和日期填充
         var items = new List<object>();

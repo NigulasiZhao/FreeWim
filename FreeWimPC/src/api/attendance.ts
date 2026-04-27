@@ -105,7 +105,7 @@ export async function getPunchCardQuery(date: string, sn: string) {
 export type OvertimePunchCardItem = {
   userName: string
   pin: string
-  [date: string]: number
+  [date: string]: number | string
 }
 
 export async function getOvertimePunchCardStats(params: {
