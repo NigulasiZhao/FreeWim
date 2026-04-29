@@ -16,6 +16,7 @@ import {
   Sun,
   Moon,
   Utensils,
+  PieChart,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +26,7 @@ const menuItems = [
   { id: 'dayreport-dashboard', label: '工作报告统计', icon: BarChart3, path: '/dayreport' },
   { id: 'overtime-apply', label: '加班申请查询', icon: Clock, path: '/overtime' },
   { id: 'leave-apply', label: '调休申请查询', icon: ClipboardList, path: '/leave' },
+  { id: 'leave-stat', label: '请假统计', icon: PieChart, path: '/leave-stat' },
   { id: 'attendance-abnormal', label: '考勤异常汇总', icon: AlertTriangle, path: '/abnormal' },
   { id: 'week-overtime', label: '周末加班统计', icon: Calendar, path: '/week-overtime' },
   { id: 'yinuo', label: '使用情况汇总', icon: Users, path: '/yinuo' },

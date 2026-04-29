@@ -48,11 +48,12 @@ async function request<T>(
     }
 
     // 兼容 ret 字段的后端接口
-    const code = (data as any).Code ?? (data as any).ret
-    const message = (data as any).Message ?? (data as any).msg
-    const responseData = (data as any).Response ?? (data as any).data
+    const code = (data as any).Code ?? (data as any).code ?? (data as any).ret
+    const message = (data as any).Message ?? (data as any).message ?? (data as any).msg
+    const responseData = (data as any).Response ?? (data as any).response ?? (data as any).data
 
-    if (code !== 0) {
+    // 如果有 code 字段才检查，否则认为是成功
+    if (code !== undefined && code !== 0) {
       throw new ApiError(code, message || '请求失败', responseData)
     }
 

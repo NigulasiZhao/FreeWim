@@ -1,11 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Clock, History, CalendarCheck, CheckCircle, ArrowUp, ArrowDown } from 'lucide-react'
+import { Clock, History, CalendarCheck, CheckCircle, ArrowUp, ArrowDown, AlertCircle } from 'lucide-react'
 import * as echarts from 'echarts'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { cancelOverTimeWork, restoreOverTimeWork } from '@/api/overtime'
 import { cn, formatNumber } from '@/lib/utils'
 import { GitHubCalendar } from '@/components/ui/GitHubCalendar'
+
+// 简单Toast提示组件
+function Toast({ message, type, onClose }: { message: string; type: 'success' | 'error'; onClose: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onClose, 2000)
+    return () => clearTimeout(t)
+  }, [onClose])
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 ${
+        type === 'success'
+          ? 'bg-green-500 text-white'
+          : 'bg-red-500 text-white'
+      }`}
+    >
+      {type === 'success' ? <CheckCircle className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+      <span className="font-medium">{message}</span>
+    </motion.div>
+  )
+}
 
 interface BoardData {
   header: {
@@ -65,6 +89,8 @@ interface BoardData {
 export function DashboardPage() {
   const [data, setData] = useState<BoardData | null>(null)
   const [loading, setLoading] = useState(true)
+  const [cancelingIndex, setCancelingIndex] = useState<number | null>(null)
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const monthlyChartRef = useRef<HTMLDivElement>(null)
   const sixMonthsChartRef = useRef<HTMLDivElement>(null)
   const checkInOutChartRef = useRef<HTMLDivElement>(null)
@@ -410,6 +436,46 @@ export function DashboardPage() {
     scatterChartInst.current?.resize()
   }
 
+  const handleCancel = async () => {
+    if (cancelingIndex !== null) return
+    setCancelingIndex(0)
+    try {
+      const res: any = await cancelOverTimeWork()
+      // 返回 {"rowsCount":1} 表示成功
+      if (res && res.rowsCount >= 0) {
+        setToast({ message: '取消成功', type: 'success' })
+        fetchData()
+      } else {
+        setToast({ message: '取消失败', type: 'error' })
+      }
+    } catch (e) {
+      console.error('取消失败:', e)
+      setToast({ message: '取消失败', type: 'error' })
+    } finally {
+      setCancelingIndex(null)
+    }
+  }
+
+  const handleRestore = async () => {
+    if (cancelingIndex !== null) return
+    setCancelingIndex(0)
+    try {
+      const res: any = await restoreOverTimeWork()
+      // 返回 {"rowsCount":1,"overStartTime":"17:30",...} 表示成功
+      if (res && res.rowsCount >= 0) {
+        setToast({ message: '恢复成功', type: 'success' })
+        fetchData()
+      } else {
+        setToast({ message: '恢复失败', type: 'error' })
+      }
+    } catch (e) {
+      console.error('恢复失败:', e)
+      setToast({ message: '恢复失败', type: 'error' })
+    } finally {
+      setCancelingIndex(null)
+    }
+  }
+
   useEffect(() => {
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
@@ -432,7 +498,9 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="h-full overflow-auto px-24 py-4 space-y-4">
+    <>
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      <div className="h-full overflow-auto px-24 py-4 space-y-4">
       {/* 统计卡片 - 一行四个 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-4">
@@ -632,12 +700,12 @@ export function DashboardPage() {
               </div>
               <div className="flex items-center justify-center gap-2">
                 {record.status === '待申请' && (
-                  <Button variant="destructive" size="sm" className="h-7 text-xs">
-                    取消
+                  <Button variant="destructive" size="sm" className="h-7 text-xs" onClick={handleCancel} disabled={cancelingIndex !== null}>
+                    {cancelingIndex !== null ? '取消中...' : '取消'}
                   </Button>
                 )}
                 {record.status === '未申请' && record.date === new Date().toISOString().slice(0, 10) && (
-                  <Button size="sm" className="h-7 text-xs">
+                  <Button size="sm" className="h-7 text-xs" onClick={handleRestore} disabled={cancelingIndex !== null}>
                     恢复
                   </Button>
                 )}
@@ -647,5 +715,6 @@ export function DashboardPage() {
         </motion.div>
       </Card>
     </div>
+    </>
   )
 }

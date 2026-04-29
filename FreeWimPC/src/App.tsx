@@ -5,6 +5,7 @@ import { WorkHoursPage } from '@/pages/WorkHoursPage'
 import { WorkReportPage } from '@/pages/WorkReportPage'
 import { OvertimeQueryPage } from '@/pages/OvertimeQueryPage'
 import { LeaveQueryPage } from '@/pages/LeaveQueryPage'
+import { LeaveStatPage } from '@/pages/LeaveStatPage'
 import { AttendanceAbnormalPage } from '@/pages/AttendanceAbnormalPage'
 import { WeekendOvertimePage } from '@/pages/WeekendOvertimePage'
 import { YinuoUsagePage } from '@/pages/YinuoUsagePage'
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/dayreport" element={<WorkReportPage />} />
         <Route path="/overtime" element={<OvertimeQueryPage />} />
         <Route path="/leave" element={<LeaveQueryPage />} />
+        <Route path="/leave-stat" element={<LeaveStatPage />} />
         <Route path="/abnormal" element={<AttendanceAbnormalPage />} />
         <Route path="/week-overtime" element={<WeekendOvertimePage />} />
         <Route path="/yinuo" element={<YinuoUsagePage />} />

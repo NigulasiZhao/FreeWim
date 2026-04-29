@@ -74,7 +74,14 @@ public class PmisAndZentaoController(
         var result = zentaoService.GetProjectCodeForProjectId(projectId);
         return result;
     }
-
+    [Tags("禅道")]
+    [EndpointSummary("禅道衡量目标、计划完成成果、实际从事工作与成果信息补全")]
+    [HttpGet]
+    public string TaskDescriptionComplete()
+    {
+        zentaoService.TaskDescriptionComplete();
+        return "成功";
+    }
     [Tags("PMIS")]
     [EndpointSummary("获取PMIS管理员token")]
     [HttpGet]
