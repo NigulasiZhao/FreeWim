@@ -388,37 +388,40 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
         var requestObject = new Dictionary<string, object?>
         {
             { "child_groups", new object[] { } },
-            { "user_sn", pmisInfo.UserAccount },
-            { "pms_pushed", "0" },
-            { "work_date", workDate.ToString("yyyy-MM-dd") },
-            { "user_id$$text", pmisInfo.UserName },
-            { "user_id", pmisInfo.UserId },
-            { "org_id$$text", "管网产品组" },
-            { "org_id", "67" },
-            { "work_overtime_type", isDayRest ? "2" : "1" },
-            { "work_type", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "3" : "1" },
             { "contract_id", projectInfo.contract_id },
             { "contract_unit", projectInfo.contract_unit },
-            { "project_name", projectInfo.project_name },
-            { "position", "1" },
-            { "plan_start_time", PlanStartDate },
+            { "cus_id", null },
+            { "notice_id", null },
+            { "order_no", orderNo },
+            { "org_id", "67" },
+            { "org_id$$text", "管网产品组" },
             { "plan_end_time", PlanEndDate },
+            { "plan_start_time", PlanStartDate },
             {
                 "plan_work_overtime_hour",
                 (DateTime.Parse(PlanEndDate) - DateTime.Parse(PlanStartDate)).TotalHours
             },
-            { "subject_matter", Content },
-            { "reason", "1" },
-            { "order_no", orderNo },
-            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
-            { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
-            { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" },
+            { "pms_pushed", "0" },
+            { "position", "1" },
             { "position$$text", "公司" },
+            { "product_name", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "GIS管网地理系统" : "" } , // null 明确声明
+            { "product_name$$text", "" },
+            { "project_name", projectInfo.project_name },
+            { "reason", "1" },
             { "reason$$text", "上线支撑" },
-            { "product_name", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "GIS管网地理系统" : "" } // 明确声明为 null
+            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
+            { "subject_matter", Content },
+            { "user_id", pmisInfo.UserId },
+            { "user_id$$text", pmisInfo.UserName },
+            { "user_sn", pmisInfo.UserAccount },
+            { "work_date", workDate.ToString("yyyy-MM-dd") },
+            { "work_overtime_type", isDayRest ? "2" : "1" },
+            { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
+            { "work_type", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "3" : "1" },
+            { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" }
         };
         var json = JsonConvert.SerializeObject(requestObject, Formatting.Indented);
-        var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/hddev/form/formobjectdata/oa_workovertime_plan_apply:7/insert.json", requestObject,
+        var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/hddev/form/formobjectdata/oa_workovertime_plan_apply:22/insert.json", requestObject,
                 new Dictionary<string, string> { { "token", tokenService.GetTokenAsync() ?? string.Empty }, { "uniwaterutoken", tokenService.GetTokenAsync() ?? string.Empty } })
             .Result;
         var projectJson = JObject.Parse(postRespone.Content.ReadAsStringAsync().Result);
@@ -449,48 +452,51 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             : workDate.ToString("yyyy-MM-dd") + " " + pmisInfo.OverEndTime;
         var requestObject = new Dictionary<string, object?>
         {
+            { "", "" },
+            { "$$formHtmlId", isDayRest ? "6e670a6f51474a53914aad6ec75521b1" : "393c194b7384423299e61b02ac6c6d9d" },
+            { "$$objectPK", "id" },
+            { "$$saveFields", "" },
+            { "$$saveType", "N" },
             { "child_groups", new object[] { } },
-            { "user_sn", pmisInfo.UserAccount },
-            { "pms_pushed", "0" },
-            { "work_date", DateTime.Now.ToString("yyyy-MM-dd") },
-            { "user_id$$text", pmisInfo.UserName },
-            { "user_id", pmisInfo.UserId },
-            { "org_id$$text", "管网产品组" },
-            { "org_id", "67" },
-            { "work_overtime_type", isDayRest ? "2" : "1" },
-            { "work_type", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "3" : "1" },
             { "contract_id", projectInfo.contract_id },
             { "contract_unit", projectInfo.contract_unit },
-            { "project_name", projectInfo.project_name },
-            { "position", "1" },
-            { "plan_start_time", PlanStartDate },
+            { "creator_duty", null },
+            { "creator_gid", "67" },
+            { "creator_gnm", "管网产品组" },
+            { "creator_id", pmisInfo.UserId },
+            { "creator_mobile", pmisInfo.UserMobile },
+            { "creator_nm", pmisInfo.UserName },
+            { "creator_sn", pmisInfo.UserAccount },
+            { "cus_id", null },
+            { "id", id },
+            { "notice_id", null },
+            { "order_no", orderNo },
+            { "org_id", "67" },
+            { "org_id$$text", "管网产品组" },
             { "plan_end_time", PlanEndDate },
+            { "plan_start_time", PlanStartDate },
             {
                 "plan_work_overtime_hour",
                 (DateTime.Parse(PlanEndDate) - DateTime.Parse(PlanStartDate)).TotalHours
             },
-            { "subject_matter", Content },
-            { "reason", "1" },
-            { "order_no", orderNo },
-            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
-            { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
-            { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" },
+            { "pms_pushed", "0" },
+            { "position", "1" },
             { "position$$text", "公司" },
-            { "reason$$text", "上线支撑" },
             { "product_name", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "GIS管网地理系统" : "" }, // null 明确声明
-            { "creator_gid", "67" },
-            { "creator_gnm", "管网产品组" },
-            { "creator_id", pmisInfo.UserId },
-            { "creator_nm", pmisInfo.UserName },
-            { "creator_duty", null }, // null 明确声明
-            { "creator_mobile", pmisInfo.UserMobile },
-            { "creator_sn", pmisInfo.UserAccount },
-            { "id", id },
-            { "", "" }, // 注意：空字段名称
-            { "$$formHtmlId", isDayRest ? "6e670a6f51474a53914aad6ec75521b1" : "b187562cecea44598d9cdbe2bf5efc42" },
-            { "$$saveType", "N" },
-            { "$$saveFields", "" },
-            { "$$objectPK", "id" }
+            { "product_name$$text", "" },
+            { "project_name", projectInfo.project_name },
+            { "reason", "1" },
+            { "reason$$text", "上线支撑" },
+            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
+            { "subject_matter", Content },
+            { "user_id", pmisInfo.UserId },
+            { "user_id$$text", pmisInfo.UserName },
+            { "user_sn", pmisInfo.UserAccount },
+            { "work_date", DateTime.Now.ToString("yyyy-MM-dd") },
+            { "work_overtime_type", isDayRest ? "2" : "1" },
+            { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
+            { "work_type", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "3" : "1" },
+            { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" }
         };
 
         var json = JsonConvert.SerializeObject(requestObject, Formatting.Indented);
@@ -533,7 +539,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
         };
 
         var json = JsonConvert.SerializeObject(requestObject, Formatting.Indented);
-        var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/hddev/form/formobjectdata/oa_workovertime_plan_apply:7/query.json", requestObject,
+        var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/hddev/form/formobjectdata/oa_workovertime_plan_apply:22/query.json", requestObject,
                 new Dictionary<string, string> { { "token", tokenService.GetTokenAsync() ?? string.Empty }, { "uniwaterutoken", tokenService.GetTokenAsync() ?? string.Empty } })
             .Result;
         var projectJson = JObject.Parse(postRespone.Content.ReadAsStringAsync().Result);
@@ -562,46 +568,49 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             : workDate.ToString("yyyy-MM-dd") + " " + pmisInfo.OverEndTime;
         var requestObject = new Dictionary<string, object?>
         {
+            { "", "" },
+            { "$$createProcessFlag", 1 },
+            { "$$createProcessId", processId },
             { "child_groups", new object[] { } },
-            { "user_sn", pmisInfo.UserAccount },
-            { "pms_pushed", "0" },
-            { "work_date", workDate.ToString("yyyy-MM-dd") },
-            { "user_id$$text", pmisInfo.UserName },
-            { "user_id", pmisInfo.UserId },
-            { "org_id$$text", "管网产品组" },
-            { "org_id", "67" },
-            { "work_overtime_type", isDayRest ? "2" : "1" },
-            { "work_type", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "3" : "1" },
             { "contract_id", projectInfo.contract_id },
             { "contract_unit", projectInfo.contract_unit },
-            { "project_name", projectInfo.project_name },
-            { "position", "1" },
-            { "plan_start_time", PlanStartDate },
+            { "cus_id", null },
+            { "hddev_business_key", processInfo["Response"]?["rows"]?[0]?["hddev_business_key"] },
+            { "hddev_proc_status", processInfo["Response"]?["rows"]?[0]?["hddev_proc_status"] },
+            { "hddev_proc_task", processInfo["Response"]?["rows"]?[0]?["hddev_proc_task"] },
+            { "hddev_proc_task_code", processInfo["Response"]?["rows"]?[0]?["hddev_proc_task_code"] },
+            { "id", id },
+            { "notice_id", null },
+            { "order_no", orderNo },
+            { "org_id", "67" },
+            { "org_id$$text", "管网产品组" },
             { "plan_end_time", PlanEndDate },
+            { "plan_start_time", PlanStartDate },
             {
                 "plan_work_overtime_hour",
                 (DateTime.Parse(PlanEndDate) - DateTime.Parse(PlanStartDate)).TotalHours
             },
-            { "subject_matter", Content },
-            { "reason", "1" },
-            { "order_no", orderNo },
-            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
-            { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
-            { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" },
+            { "pms_pushed", "0" },
+            { "position", "1" },
             { "position$$text", "公司" },
+            { "product_name", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "GIS管网地理系统" : "" },
+            { "product_name$$text", "" },
+            { "project_name", projectInfo.project_name },
+            { "reason", "1" },
             { "reason$$text", "上线支撑" },
-            { "id", id },
-            { "", "" },
-            { "$$createProcessFlag", 1 },
-            { "$$createProcessId", processId },
-            { "hddev_proc_task", processInfo["hddev_proc_task"] },
-            { "hddev_proc_status", processInfo["hddev_proc_status"] },
-            { "hddev_proc_task_code", processInfo["hddev_proc_task_code"] },
-            { "hddev_business_key", processInfo["hddev_business_key"] },
-            { "product_name", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "GIS管网地理系统" : "" }
+            { "remark", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? DateTime.Now.Year.ToString() + "年度计划" : "" },
+            { "subject_matter", Content },
+            { "user_id", pmisInfo.UserId },
+            { "user_id$$text", pmisInfo.UserName },
+            { "user_sn", pmisInfo.UserAccount },
+            { "work_date", workDate.ToString("yyyy-MM-dd") },
+            { "work_overtime_type", isDayRest ? "2" : "1" },
+            { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
+            { "work_type", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "3" : "1" },
+            { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" }          
         };
         var json = JsonConvert.SerializeObject(requestObject, Formatting.Indented);
-        var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/hddev/form/formobjectdata/oa_workovertime_plan_apply:7/update.json", requestObject,
+        var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/hddev/form/formobjectdata/oa_workovertime_plan_apply:22/update.json", requestObject,
                 new Dictionary<string, string> { { "token", tokenService.GetTokenAsync() ?? string.Empty }, { "uniwaterutoken", tokenService.GetTokenAsync() ?? string.Empty } })
             .Result;
         var projectJson = JObject.Parse(postRespone.Content.ReadAsStringAsync().Result);
