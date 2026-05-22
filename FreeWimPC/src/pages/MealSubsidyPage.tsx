@@ -14,6 +14,7 @@ interface CalendarDay {
   isCurrentMonth: boolean
   isToday: boolean
   realtime: number | null
+  amount: number | null
 }
 
 // 格式化日期为 YYYY-MM-DD
@@ -36,7 +37,8 @@ const buildCalendarDays = (periodStart: Date, periodEnd: Date): CalendarDay[] =>
       date: current,
       isCurrentMonth: current.getMonth() === displayMonth || (displayMonth === 0 && current.getMonth() === 11),
       isToday: current.getTime() === today.getTime(),
-      realtime: null
+      realtime: null,
+      amount: null
     })
   }
   return days
@@ -67,7 +69,7 @@ export function MealSubsidyPage() {
   const processItems = useCallback((items: MealSubsidyItem[]) => {
     let totalFee = 0, totalSubsidy = 0
     items.forEach(item => {
-      if (item.realtime >= 2) {
+      if (item.realtime >= 1) {
         totalFee += item.realtime * 15
         totalSubsidy += item.amount
       }
@@ -76,7 +78,7 @@ export function MealSubsidyPage() {
     setTotalMealSubsidy(totalSubsidy)
     setDays(prev => prev.map(day => {
       const item = items.find(i => i.attendancedate?.split('T')[0] === toDateStr(day.date))
-      return item && item.realtime >= 2 ? { ...day, realtime: item.realtime } : day
+      return item && item.realtime >= 1 ? { ...day, realtime: item.realtime, amount: item.amount } : day
     }))
   }, [])
 
@@ -137,9 +139,9 @@ export function MealSubsidyPage() {
               }
             }
             const key = `${periodYear}-${String(periodMonth).padStart(2, '0')}`
-            // 只有 realtime >= 2 才计入加班费和餐补
-            const overtimeFee = (item.realtime || 0) >= 2 ? (item.realtime || 0) * 15 : 0
-            const subsidy = (item.realtime || 0) >= 2 ? (item.amount || 0) : 0
+            // 只有 realtime >= 1 才计入加班费和餐补
+            const overtimeFee = (item.realtime || 0) >= 1 ? (item.realtime || 0) * 15 : 0
+            const subsidy = (item.realtime || 0) >= 1 ? (item.amount || 0) : 0
             const existing = monthlyMap.get(key) || { overtimeFee: 0, subsidy: 0 }
             monthlyMap.set(key, {
               overtimeFee: existing.overtimeFee + overtimeFee,
@@ -303,63 +305,63 @@ export function MealSubsidyPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
-      <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
-        <div className="bg-white/40 dark:bg-gray-800/40">
-          <div className="grid grid-cols-7 border-b">
-            {WEEKDAYS.map((day, i) => (
-              <div key={day} className={cn("py-3 text-center text-sm font-medium", i === 0 || i === 6 ? "text-red-500" : "text-gray-600 dark:text-gray-300")}>
-                {day}
-              </div>
-            ))}
-          </div>
+        <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
+          <div className="bg-white/40 dark:bg-gray-800/40">
+            <div className="grid grid-cols-7 border-b">
+              {WEEKDAYS.map((day, i) => (
+                <div key={day} className={cn("py-3 text-center text-sm font-medium", i === 0 || i === 6 ? "text-red-500" : "text-gray-600 dark:text-gray-300")}>
+                  {day}
+                </div>
+              ))}
+            </div>
 
-          <div className="grid grid-cols-7">
-            {days.map((day, idx) => {
-              const isWeekend = day.date.getDay() === 0 || day.date.getDay() === 6
-              const isInPeriod = day.date >= periodStart && day.date <= periodEnd
+            <div className="grid grid-cols-7">
+              {days.map((day, idx) => {
+                const isWeekend = day.date.getDay() === 0 || day.date.getDay() === 6
+                const isInPeriod = day.date >= periodStart && day.date <= periodEnd
 
-              return (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: idx * 0.005 }}
-                  className={cn(
-                    "min-h-[80px] p-2 border-b border-r relative",
-                    day.date.getDay() === 6 && "border-r-0",
-                    day.realtime !== null ? "bg-green-100 dark:bg-green-900/50" :
-                      !isInPeriod ? "bg-gray-100 dark:bg-gray-900/70" :
-                        day.date < today ? "bg-red-50 dark:bg-red-900/30" : "bg-white/80 dark:bg-gray-700/50",
-                    day.isToday && "ring-2 ring-primary ring-inset"
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className={cn(
-                      "inline-flex items-center justify-center w-7 h-7 rounded-full text-sm",
-                      day.isToday && "bg-primary text-primary-foreground font-bold",
-                      !day.isToday && !isInPeriod && "text-gray-300 dark:text-gray-600",
-                      !day.isToday && isInPeriod && isWeekend && "text-red-500",
-                      !day.isToday && isInPeriod && !isWeekend && "text-gray-700 dark:text-gray-200"
-                    )}>
-                      {day.date.getDate()}
-                    </span>
-                    {!isInPeriod && (
-                      <span className="text-[10px] text-gray-400">{day.date.getMonth() + 1}/{day.date.getDate()}</span>
+                return (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: idx * 0.005 }}
+                    className={cn(
+                      "min-h-[80px] p-2 border-b border-r relative",
+                      day.date.getDay() === 6 && "border-r-0",
+                      day.realtime !== null ? "bg-green-100 dark:bg-green-900/50" :
+                        !isInPeriod ? "bg-gray-100 dark:bg-gray-900/70" :
+                          day.date < today ? "bg-red-50 dark:bg-red-900/30" : "bg-white/80 dark:bg-gray-700/50",
+                      day.isToday && "ring-2 ring-primary ring-inset"
                     )}
-                  </div>
-
-                  {day.realtime !== null && (
-                    <div className="absolute right-1 bottom-1 flex flex-col items-end">
-                      <span className="text-xs text-green-700 dark:text-green-300">餐补:+15</span>
-                      <span className="text-xs text-green-700 dark:text-green-300 font-bold">加班费:+{day.realtime * 15}</span>
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className={cn(
+                        "inline-flex items-center justify-center w-7 h-7 rounded-full text-sm",
+                        day.isToday && "bg-primary text-primary-foreground font-bold",
+                        !day.isToday && !isInPeriod && "text-gray-300 dark:text-gray-600",
+                        !day.isToday && isInPeriod && isWeekend && "text-red-500",
+                        !day.isToday && isInPeriod && !isWeekend && "text-gray-700 dark:text-gray-200"
+                      )}>
+                        {day.date.getDate()}
+                      </span>
+                      {!isInPeriod && (
+                        <span className="text-[10px] text-gray-400">{day.date.getMonth() + 1}/{day.date.getDate()}</span>
+                      )}
                     </div>
-                  )}
-                </motion.div>
-              )
-            })}
+
+                    {day.realtime !== null && (
+                      <div className="absolute right-1 bottom-1 flex flex-col items-end">
+                        <span className="text-xs text-green-700 dark:text-green-300">{day.amount != null && day.amount !== 0 ? `餐补:+${day.amount}` : '无餐补'}</span>
+                        <span className="text-xs text-green-700 dark:text-green-300 font-bold">加班费:+{day.realtime * 15}</span>
+                      </div>
+                    )}
+                  </motion.div>
+                )
+              })}
+            </div>
           </div>
-        </div>
-      </Card>
+        </Card>
       </motion.div>
 
       {/* 近12个月餐补统计图表 */}
