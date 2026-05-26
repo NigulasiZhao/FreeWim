@@ -1452,6 +1452,116 @@ limit 10;";
         return new { dates, data = cumulativeData };
     }
 
+    public object GetAdvancedDailyTop20WorkHours(string startTime, string endTime, string? orgName = null)
+    {
+        using IDbConnection dbConnection = new MySqlConnection(configuration["OAConnection"]);
+
+        // 限制日期范围最大1年
+        var start = DateTime.Parse(startTime);
+        var end = DateTime.Parse(endTime);
+        if ((end - start).TotalDays > 365)
+        {
+            end = start.AddYears(1);
+        }
+
+        // 生成所有日期列表
+        var allDates = new List<string>();
+        for (var d = start; d <= end; d = d.AddDays(1))
+        {
+            allDates.Add(d.ToString("yyyy-MM-dd"));
+        }
+
+        var cumulativeData = new Dictionary<string, List<object>>();
+
+        // 对每个截止日期，执行与GetAdvancedWorkHoursStatistics完全相同的SQL逻辑
+        foreach (var currentDate in allDates)
+        {
+            var orgFilter = string.IsNullOrEmpty(orgName) ? "" : " AND r.org_name LIKE @orgname ";
+
+            var sql = $@"
+WITH RECURSIVE calendar AS (
+    SELECT CAST(@starttime AS DATE) AS t_date
+    UNION ALL
+    SELECT DATE_ADD(t_date, INTERVAL 1 DAY)
+    FROM calendar
+    WHERE t_date < @endtime
+),
+working_days_count AS (
+    SELECT COUNT(*) AS total_working_days
+    FROM calendar c
+    LEFT JOIN hd_oa.oa_holiday h ON c.t_date = h.date
+    WHERE (h.holiday = 0) OR (h.date IS NULL AND WEEKDAY(c.t_date) < 5)
+),
+user_overtime AS (
+    SELECT
+        user_id,
+        SUM(CASE WHEN work_overtime_type = '1' THEN CAST(IFNULL(realtime, 0) AS DECIMAL(10,2)) ELSE 0 END) AS delay_overtime_hours,
+        SUM(CASE WHEN work_overtime_type != '1' THEN CAST(IFNULL(realtime, 0) AS DECIMAL(10,2)) ELSE 0 END) AS weekend_overtime_hours
+    FROM
+        oa_work_overtime
+    WHERE
+        is_pass = '1'
+        AND hddev_proc_status = 'COMPLETED'
+        AND work_date BETWEEN @starttime AND @endtime
+    GROUP BY user_id
+)
+
+SELECT
+    r.user_id AS UserId,
+    r.user_name AS UserName,
+    r.org_name AS OrgName,
+    ROUND(
+        ((w.total_working_days
+          - (SUM(CASE WHEN r.leave_type IN ('1','2','3','4','5','6','7','8','9','14') THEN r.leave_hours ELSE 0 END) / 7.5)
+        ) * 7.5)
+        + (IFNULL(ot.delay_overtime_hours, 0) + IFNULL(ot.weekend_overtime_hours, 0)), 1
+    ) AS TotalActualWorkHours
+FROM
+    oa_user_clock_in_record r
+CROSS JOIN
+    working_days_count w
+LEFT JOIN
+    user_overtime ot ON r.user_id = ot.user_id
+WHERE
+    r.clock_in_date BETWEEN @starttime AND @endtime
+    {orgFilter}
+GROUP BY
+    r.user_id,
+    r.user_name,
+    r.org_name,
+    w.total_working_days,
+    ot.delay_overtime_hours,
+    ot.weekend_overtime_hours
+ORDER BY TotalActualWorkHours DESC
+LIMIT 20;";
+
+            object parameters;
+            if (!string.IsNullOrEmpty(orgName))
+            {
+                parameters = new { starttime = startTime, endtime = currentDate, orgname = $"%{orgName}%" };
+            }
+            else
+            {
+                parameters = new { starttime = startTime, endtime = currentDate };
+            }
+
+            var top20 = dbConnection.Query<(string UserId, string UserName, string OrgName, double TotalActualWorkHours)>(
+                sql, parameters)
+                .Select(r => (object)new
+                {
+                    userName = r.UserName,
+                    userId = r.UserId,
+                    orgName = r.OrgName,
+                    workHours = r.TotalActualWorkHours
+                })
+                .ToList();
+
+            cumulativeData[currentDate] = top20;
+        }
+
+        return new { dates = allDates, data = cumulativeData };
+    }
+
     /// <summary>
     /// 创建自动打卡计划
     /// </summary>

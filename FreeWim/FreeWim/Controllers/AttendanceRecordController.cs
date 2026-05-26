@@ -449,6 +449,15 @@ public class AttendanceRecordController(
         return Json(new { ret = 0, data = result });
     }
 
+    [Tags("考勤")]
+    [EndpointSummary("高级模式每日Top20工时数据")]
+    [HttpGet]
+    public ActionResult GetAdvancedDailyTop20WorkHours(string startTime, string endTime, string? orgName = null)
+    {
+        var result = attendanceService.GetAdvancedDailyTop20WorkHours(startTime, endTime, orgName);
+        return Json(new { ret = 0, data = result });
+    }
+
     /// <summary>
     /// 加班数据统计-打卡超过19:30
     /// </summary>

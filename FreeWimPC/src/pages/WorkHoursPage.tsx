@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Calendar, RangeValue } from '@/components/ui/calendar'
 import { Switch } from '@/components/ui/radix-switch'
 import { cn, formatNumber } from '@/lib/utils'
-import { getRankingOfWorkingHours, getAdvancedWorkHoursStatistics, getUserClockInDetails, getDailyTop20WorkHours } from '@/api/attendance'
+import { getRankingOfWorkingHours, getAdvancedWorkHoursStatistics, getUserClockInDetails, getDailyTop20WorkHours, getAdvancedDailyTop20WorkHours } from '@/api/attendance'
 import type { AttendanceRecord } from '@/types'
 import { ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import * as echarts from 'echarts'
@@ -658,6 +658,7 @@ export function WorkHoursPage() {
           dateRange={dateRange}
           orgName={orgName}
           userName={userName}
+          useAdvanced={useAdvanced}
           onClose={() => setShowAnimation(false)}
         />
       )}
@@ -666,7 +667,7 @@ export function WorkHoursPage() {
 }
 
 // 数据演示弹窗组件
-function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { dateRange: RangeValue | null; orgName: string; userName: string; onClose: () => void }) {
+function AnimationModal({ dateRange, orgName, userName: _userName, useAdvanced, onClose }: { dateRange: RangeValue | null; orgName: string; userName: string; useAdvanced: boolean; onClose: () => void }) {
   const [loading, setLoading] = useState(true)
   const [rawData, setRawData] = useState<{ dates: string[]; data: Record<string, { userName: string; userId: string; orgName: string; workHours: number }[]> } | null>(null)
   const [isPlaying] = useState(true)
@@ -687,7 +688,9 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
     const formatDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     setLoading(true)
     try {
-      const res = await getDailyTop20WorkHours({
+      // 根据模式选择不同的API接口
+      const fetchFn = useAdvanced ? getAdvancedDailyTop20WorkHours : getDailyTop20WorkHours
+      const res = await fetchFn({
         startTime: formatDate(dateRange.start),
         endTime: formatDate(dateRange.end),
         ...(orgName ? { orgName } : {})
@@ -698,7 +701,7 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
     } finally {
       setLoading(false)
     }
-  }, [dateRange, orgName])
+  }, [dateRange, orgName, useAdvanced])
 
   // 打开弹窗时获取数据
   useEffect(() => {
@@ -796,6 +799,9 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
         if (Math.abs(diff) > 0.1) {
           currentValuesRef.current[i] += diff * lerpFactor
           hasMoved = true
+        } else {
+          // 差值很小时直接等于目标值，避免精度损失
+          currentValuesRef.current[i] = targetValuesRef.current[i]
         }
       }
       chartInst.current.setOption({ yAxis: { data: namesRef.current }, series: [{ data: [...currentValuesRef.current] }] })
@@ -816,7 +822,7 @@ function AnimationModal({ dateRange, orgName, userName: _userName, onClose }: { 
         className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-5xl w-full max-h-[95vh] overflow-hidden"
         onClick={e => e.stopPropagation()}>
         <div className="p-4 border-b border-border/20 dark:border-gray-700 flex items-center justify-between">
-          <h3 className="font-bold dark:text-white">工时动态排名 - 数据演示</h3>
+          <h3 className="font-bold dark:text-white">工时动态排名 - 数据演示 {useAdvanced ? '(高级模式)' : '(普通模式)'}</h3>
           <div className="flex items-center gap-4">
             {rawData && <span className="text-sm text-muted-foreground dark:text-gray-400">累计天数: {rawData.dates.length}天</span>}
             <span className="text-sm text-muted-foreground dark:text-gray-400">{isFinished ? '已结束' : (isPlaying ? '播放中' : '已暂停')}</span>
