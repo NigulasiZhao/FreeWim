@@ -472,4 +472,15 @@ public class AttendanceRecordController(
         var result = await attendanceService.GetOvertimePunchCardStats(startDate, endDate, sn);
         return Json(new { ret = 0, data = result });
     }
+    /// <summary>
+    /// 时间校验
+    /// </summary>
+    /// <returns></returns>
+    [Tags("考勤")]
+    [EndpointSummary("时间校验")]
+    [HttpGet]
+    public async Task<DateTime> GetDateTime()
+    {
+        return DateTime.Now;
+    }
 }

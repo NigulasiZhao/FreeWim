@@ -168,71 +168,96 @@ public class AttendanceService(
     {
         using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
         var jobId = context?.BackgroundJob.Id;
-        if (!string.IsNullOrEmpty(jobId))
+        if (string.IsNullOrEmpty(jobId)) return;
+
+        var autoCheckInRecord = dbConnection
+            .Query<AutoCheckInRecord>($@"SELECT * FROM public.autocheckinrecord WHERE jobid = '{jobId}'")
+            .FirstOrDefault();
+        if (autoCheckInRecord == null) return;
+
+        try
         {
-            var autoCheckInRecord = dbConnection
-                .Query<AutoCheckInRecord>($@"SELECT * FROM public.autocheckinrecord WHERE jobid = '{jobId}'")
-                .FirstOrDefault();
-            if (autoCheckInRecord != null)
+            // 获取重试次数，重试时使用当前时间而不是原始设定时间
+            var retryCount = context!.GetJobParameter<int>("RetryCount");
+            var actualClockInTime = retryCount > 0 ? DateTime.Now : autoCheckInRecord.clockintime;
+
+            var retryTag = retryCount > 0 ? $"[第{retryCount}次重试]" : "";
+
+            var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+            var url = $"{pmisInfo.ZkUrl}/iclock/cdata?SN={pmisInfo.ZkSN}&table=ATTLOG&Stamp=9999";
+            var contentString =
+                $"100{pmisInfo.UserAccount}\t{actualClockInTime:yyyy-MM-dd HH:mm:ss}\t0\t15\t0\t0\t0";
+            using var client = new HttpClient();
+            var content = new StringContent(contentString, Encoding.UTF8, "text/plain");
+            var response = client.PostAsync(url, content).Result;
+            var result = response.Content.ReadAsStringAsync().Result;
+            if (response.StatusCode == System.Net.HttpStatusCode.OK)
             {
-                var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
-                var url = $"{pmisInfo.ZkUrl}/iclock/cdata?SN={pmisInfo.ZkSN}&table=ATTLOG&Stamp=9999";
-                var contentString =
-                    $"100{pmisInfo.UserAccount}\t{autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss}\t0\t15\t0\t0\t0";
-                using var client = new HttpClient();
-                var content = new StringContent(contentString, Encoding.UTF8, "text/plain");
-                var response = client.PostAsync(url, content).Result;
-                var result = response.Content.ReadAsStringAsync().Result;
-                if (response.StatusCode == System.Net.HttpStatusCode.OK)
+                if (result.Contains("OK:1"))
                 {
-                    if (result.Contains("OK:1"))
+                    dbConnection.Execute(
+                        $@"UPDATE public.autocheckinrecord SET clockinstate = 1,updateat = now() WHERE jobid = '{jobId}'");
+
+                    if (retryCount > 0)
                     {
-                        dbConnection.Execute(
-                            $@"UPDATE public.autocheckinrecord SET clockinstate = 1,updateat = now() WHERE jobid = '{jobId}'");
                         pushMessageService.Push("任务调度",
-                            $"您设定于 {autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss} 执行的任务已执行，请关注后续考勤同步信息。",
+                            $"{retryTag}您设定于 {autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss} 的打卡任务，因前次失败已重试，实际打卡时间为 {actualClockInTime:HH:mm:ss}，请关注后续考勤同步信息。",
                             PushMessageService.PushIcon.Zktime);
-                        if (autoCheckInRecord.clockintime.Hour <= 10) return;
-                        if (!string.IsNullOrEmpty(pmisInfo.ShutDownUrl))
-                        {
-                            try
-                            {
-                                using var ShutDownClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-                                var shutDownUrl = pmisInfo.ShutDownUrl;
-                                var shutDownResponse = ShutDownClient.GetAsync(shutDownUrl).Result;
-                                if (shutDownResponse.StatusCode == System.Net.HttpStatusCode.OK)
-                                {
-                                    pushMessageService.Push("关机提醒", $"您的电脑即将关机", PushMessageService.PushIcon.Close);
-                                }
-                            }
-                            catch (Exception ex)
-                            {
-                                // 忽略关机接口调用失败，可能是机器已关机
-                                Console.WriteLine($"调用关机接口失败: {ex.Message}");
-                            }
-                        }
                     }
                     else
                     {
-                        dbConnection.Execute(
-                            $@"UPDATE public.autocheckinrecord SET clockinstate = 2,updateat = now() WHERE jobid = '{jobId}'");
                         pushMessageService.Push("任务调度",
-                            $"您设定于 {autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss} 执行的任务未能成功完成。\n失败原因：" + result,
-                            PushMessageService.PushIcon.Alert);
+                            $"您设定于 {autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss} 的打卡任务已执行，请关注后续考勤同步信息。",
+                            PushMessageService.PushIcon.Zktime);
+                    }
+
+                    if (actualClockInTime.Hour <= 10) return;
+                    if (!string.IsNullOrEmpty(pmisInfo.ShutDownUrl))
+                    {
+                        try
+                        {
+                            using var ShutDownClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+                            var shutDownResponse = ShutDownClient.GetAsync(pmisInfo.ShutDownUrl).Result;
+                            if (shutDownResponse.StatusCode == System.Net.HttpStatusCode.OK)
+                            {
+                                pushMessageService.Push("关机提醒", $"您的电脑即将关机", PushMessageService.PushIcon.Close);
+                            }
+                        }
+                        catch
+                        {
+                            // 忽略关机接口调用失败，可能是机器已关机
+                        }
                     }
                 }
                 else
                 {
                     dbConnection.Execute(
-                        $@"UPDATE public.autocheckinrecord SET clockinstate = 2 ,updateat = now() WHERE jobid = '{jobId}'");
+                        $@"UPDATE public.autocheckinrecord SET clockinstate = 2,updateat = now() WHERE jobid = '{jobId}'");
                     pushMessageService.Push("任务调度",
-                        $"您设定于 {autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss} 执行的任务未能成功完成。\n接口调用失败：" + result,
+                        $"{retryTag}您设定于 {autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss} 的打卡任务未能成功完成。\n实际执行时间：{actualClockInTime:HH:mm:ss}\n失败原因：{result}",
                         PushMessageService.PushIcon.Alert);
                 }
             }
+            else
+            {
+                dbConnection.Execute(
+                    $@"UPDATE public.autocheckinrecord SET clockinstate = 2,updateat = now() WHERE jobid = '{jobId}'");
+                pushMessageService.Push("任务调度",
+                    $"{retryTag}您设定于 {autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss} 的打卡任务未能成功完成。\n实际执行时间：{actualClockInTime:HH:mm:ss}\n接口调用失败：{result}",
+                    PushMessageService.PushIcon.Alert);
+            }
+            dbConnection.Dispose();
         }
+        catch (Exception ex)
+        {
+            dbConnection.Execute(
+                $@"UPDATE public.autocheckinrecord SET clockinstate = 2,updateat = now() WHERE jobid = '{jobId}'");
+            pushMessageService.Push("任务调度",
+                $"您设定于 {autoCheckInRecord.clockintime:yyyy-MM-dd HH:mm:ss} 的打卡任务执行异常：{ex.Message}",
+                PushMessageService.PushIcon.Alert);
+            dbConnection.Dispose();
 
-        dbConnection.Dispose();
+        }
     }
 
     /// <summary>
