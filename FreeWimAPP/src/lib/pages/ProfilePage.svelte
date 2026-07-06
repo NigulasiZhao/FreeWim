@@ -69,6 +69,12 @@
     selectedDate = toDatetimeLocal(d);
   }
 
+  function setTonight2030() {
+    const d = new Date();
+    d.setHours(20, 30, 0, 0);
+    selectedDate = toDatetimeLocal(d);
+  }
+
   function setTomorrowMorning() {
     const d = new Date();
     d.setDate(d.getDate() + 1);
@@ -225,6 +231,9 @@
       <div class="quick-btns">
         <button class="quick-btn" onclick={setTonight}>
           今晚19:30
+        </button>
+        <button class="quick-btn" onclick={setTonight2030}>
+          今晚20:30
         </button>
         <button class="quick-btn" onclick={setTomorrowMorning}>
           明早8:00

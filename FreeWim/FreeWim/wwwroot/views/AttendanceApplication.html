@@ -133,6 +133,10 @@
                     class="whitespace-nowrap px-4 py-2 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition border border-gray-200 active:scale-95">
                 🌙 今晚19点30
             </button>
+            <button onclick="setToNight2030()"
+                    class="whitespace-nowrap px-4 py-2 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition border border-gray-200 active:scale-95">
+                🌙 今晚20点30
+            </button>
             <button onclick="setTomorrowMorning()"
                     class="whitespace-nowrap px-4 py-2 bg-gray-100 text-gray-600 rounded-full text-sm font-medium hover:bg-gray-200 transition border border-gray-200 active:scale-95">
                 ☀️ 明早8点
@@ -430,6 +434,12 @@
     function setToNight() {
         const date = new Date();
         date.setHours(19, 30, 0, 0);
+        fpInstance.setDate(date);
+    }
+
+    function setToNight2030() {
+        const date = new Date();
+        date.setHours(20, 30, 0, 0);
         fpInstance.setDate(date);
     }
 
