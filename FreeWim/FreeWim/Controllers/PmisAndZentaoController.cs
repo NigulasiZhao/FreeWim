@@ -110,7 +110,7 @@ public class PmisAndZentaoController(
     {
         if (string.IsNullOrEmpty(formHtmlId))
             return BadRequest("formHtmlId不能为空");
-        var result = await pmisService.GetBpmInstanceHistoryAsync(id,formHtmlId);
+        var result = await pmisService.GetBpmInstanceHistoryAsync(id, formHtmlId);
         return Ok(result);
     }
 
@@ -193,7 +193,7 @@ public class PmisAndZentaoController(
     [Tags("DeepSeek")]
     [EndpointSummary("生成加班理由")]
     [HttpGet]
-    public string GeneratedOvertimeWorkContent(string Content)
+    public string GeneratedOvertimeWorkContent(string Content, string executionname, string projectname)
     {
         try
         {
@@ -206,12 +206,17 @@ public class PmisAndZentaoController(
             };
             var chatHistory = new List<ChatMessage>
             {
-                new(ChatRole.System, pmisInfo.DailyPrompt),
-                new(ChatRole.User, "加班内容：" + Content)
+                new(ChatRole.System, pmisInfo.DailyPrompt.Replace("AAA", Content))
             };
             var res = chatClient.GetResponseAsync(chatHistory, chatOptions).Result;
             var json = res.Text;
-            return json;
+            var ProjectNamechatHistory = new List<ChatMessage>
+                    {
+                        new(ChatRole.System, "根据项目名称字段：executionname和项目名称带编号字段：projectname，提取出来真正的简短项目名称，格式为“地域名称+项目”，例如：池州项目、怀化项目，平顶山项目，直接输出结果，不要要任何其他表述"),
+                        new(ChatRole.User, "executionname：" + executionname + "，projectname：" + projectname)
+                    };
+            var ProjectNameRes = chatClient.GetResponseAsync(ProjectNamechatHistory, chatOptions).Result;
+            return ProjectNameRes.Text + "-" + res.Text;
         }
         catch (Exception e)
         {

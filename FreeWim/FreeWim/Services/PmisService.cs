@@ -607,7 +607,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             { "work_overtime_type", isDayRest ? "2" : "1" },
             { "work_overtime_type$$text", isDayRest ? "周末" : "延时加班" },
             { "work_type", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "3" : "1" },
-            { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" }          
+            { "work_type$$text", string.IsNullOrEmpty(projectInfo.contract_id) && string.IsNullOrEmpty(projectInfo.contract_unit) ? "产品开发/测试/设计" : "项目开发/测试/设计" }
         };
         var json = JsonConvert.SerializeObject(requestObject, Formatting.Indented);
         var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/hddev/form/formobjectdata/oa_workovertime_plan_apply:22/update.json", requestObject,
@@ -1245,7 +1245,9 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                                                                                a.taskname,
                                                                                a.taskdesc,
                                                                                a.projectcode,
-                                                                               a.eststarted
+                                                                               a.eststarted,
+                                                                               a.ExecutionName,
+                                                                               a.projectname
                                                                              FROM
                                                                                public.zentaotask a
                                                                                LEFT JOIN public.attendancerecordday b ON a.eststarted = b.attendancedate
@@ -1297,12 +1299,34 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 var chatOptions = new ChatOptions { Tools = [] };
                 var chatHistory = new List<ChatMessage>
                 {
-                    new(ChatRole.System, pmisInfo!.DailyPrompt),
-                    new(ChatRole.User, "加班内容：" + zentaoInfo!.TaskName + ":" + zentaoInfo.TaskDesc)
+                    new(ChatRole.System, pmisInfo!.DailyPrompt.Replace("AAA", zentaoInfo.TaskDesc)),
+                    //new(ChatRole.User, "加班内容：" + zentaoInfo!.TaskName + ":" + zentaoInfo.TaskDesc)
                 };
                 var res = chatClient.GetResponseAsync(chatHistory, chatOptions).Result;
                 if (string.IsNullOrWhiteSpace(res?.Text)) continue;
-                var workContent = projectInfo.project_name == "GIS外业管理系统" ? DateTime.Now.Year.ToString() + "年度计划" + res.Text : res.Text;
+                string workContent = string.Empty;
+                if (projectInfo.project_name == "GIS外业管理系统")
+                {
+                    workContent = DateTime.Now.Year.ToString() + "年度计划" + res.Text;
+                }
+                else
+                {
+                    var ProjectNamechatHistory = new List<ChatMessage>
+                    {
+                        new(ChatRole.System, "根据项目名称字段：executionname和项目名称带编号字段：projectname，提取出来真正的简短项目名称，格式为“地域名称+项目”，例如：池州项目、怀化项目，平顶山项目，直接输出结果，不要要任何其他表述"),
+                        new(ChatRole.User, "executionname：" + zentaoInfo.ExecutionName + "，projectname：" + zentaoInfo.ProjectName)
+                    };
+                    var ProjectNameRes = chatClient.GetResponseAsync(ProjectNamechatHistory, chatOptions).Result;
+                    if (!string.IsNullOrWhiteSpace(ProjectNameRes?.Text))
+                    {
+                        workContent = ProjectNameRes.Text + "-" + res.Text;
+                    }
+                    else
+                    {
+                        pushMessageService.Push("加班申请失败", "项目名称获取失败", PushMessageService.PushIcon.Alert);
+                        continue;
+                    }
+                }
                 if (string.IsNullOrEmpty(workContent)) continue;
                 var insertId = OvertimeWork_Insert(projectInfo, zentaoInfo.Id.ToString(), workContent, isDayRest, ApplicationDate);
                 if (string.IsNullOrEmpty(insertId)) continue;
