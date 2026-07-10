@@ -1255,7 +1255,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                                                                                a.eststarted >= '{DateTime.Now:yyyy-MM-dd} 00:00:00'
                                                                                and taskstatus = 'wait'
                                                                              ORDER BY
-                                                                               a.eststarted asc").ToList();
+                                                                               a.eststarted asc,a.estimate asc").ToList();
             var isDayRest = false;
             var ApplicationDate = DateTime.Now;
             foreach (var zentaoInfo in zentaoList)

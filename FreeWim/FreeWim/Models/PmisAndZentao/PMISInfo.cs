@@ -29,6 +29,10 @@ public class PMISInfo
     public required string? WeekOverEndTime { get; set; }
 
     public required string? ShutDownUrl { get; set; }
+    public required string? AutoWeiXinUrl { get; set; }
+    public required string? AutoWeiXinPrompt { get; set; }
+    public required string? AutoWeiXinCron { get; set; }
+    public required string? AutoWeiXinRecipient { get; set; }
 }
 
 public class PMISInsertResponse

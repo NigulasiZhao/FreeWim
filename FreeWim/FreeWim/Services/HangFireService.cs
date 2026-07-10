@@ -14,7 +14,8 @@ public class HangFireService(
     WorkFlowExecutorService workFlowExecutorService,
     SpeedTestService speedTestService,
     AsusRouterService asusRouterService,
-    YhloWebSocketService yhloWebSocketService)
+    YhloWebSocketService yhloWebSocketService,
+    AutoWeixinService autoWeixinService)
 {
     public void StartHangFireTask()
     {
@@ -58,5 +59,14 @@ public class HangFireService(
         RecurringJob.AddOrUpdate("刷新在线状态", () => yhloWebSocketService.RefreshOnlineStatus(), "0 0 9 * * ?", new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
 
         RecurringJob.AddOrUpdate("休息日加班提醒", () => pmisService.RestDayOvertimeReminder(), "30 17 * * *", new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
+
+        // 自动微信消息
+        var autoWeiXinCron = configuration.GetValue<string>("PMISInfo:AutoWeiXinCron");
+        var autoWeiXinUrl = configuration.GetValue<string>("PMISInfo:AutoWeiXinUrl");
+        if (!string.IsNullOrEmpty(autoWeiXinUrl))
+        {
+            var cronExpression = string.IsNullOrEmpty(autoWeiXinCron) ? "30 13-23 * * *" : autoWeiXinCron;
+            RecurringJob.AddOrUpdate("自动微信消息", () => autoWeixinService.SendWeChatMessage(), cronExpression, new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
+        }
     }
 }

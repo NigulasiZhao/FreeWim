@@ -23,10 +23,10 @@ public class DatabaseInitializerService
     {
         var pmisInfo = _Configuration.GetSection("PMISInfo").Get<PMISInfo>();
         using IDbConnection _dbConnection = new NpgsqlConnection(_Configuration["Connection"]);
-        
+
         // 一次性查询所有表，避免重复查询
         var existingTables = GetExistingTables(_dbConnection);
-        
+
         if (!existingTables.Contains("speedrecord"))
         {
             var createTableSql = @"
@@ -519,7 +519,22 @@ $$;
                 ";
             _dbConnection.Execute(createTableSql);
         }
+        // 自动微信记录表
+        if (!existingTables.Contains("autoweixinrecord"))
+        {
+            var createTableSql = @"
+                CREATE TABLE public.autoweixinrecord (
+                    id varchar(50) NOT NULL,
+                    createdat timestamp DEFAULT LOCALTIMESTAMP(0) NULL,
+                    CONSTRAINT autoweixinrecord_pk PRIMARY KEY (id)
+                );
 
+                COMMENT ON TABLE public.autoweixinrecord IS '自动微信记录表';
+                COMMENT ON COLUMN public.autoweixinrecord.id IS '主键ID';
+                COMMENT ON COLUMN public.autoweixinrecord.createdat IS '创建时间';
+                ";
+            _dbConnection.Execute(createTableSql);
+        }
         _dbConnection.Dispose();
     }
 
