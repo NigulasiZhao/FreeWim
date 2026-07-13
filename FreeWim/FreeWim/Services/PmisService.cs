@@ -363,6 +363,92 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 projectInfo.contract_id = jToken["contract_id"]!.ToString();
                 projectInfo.contract_unit = jToken["contract_unit"]!.ToString();
                 projectInfo.project_name = jToken["project_name"]!.ToString();
+                projectInfo.pmsprojectname = jToken["project_name"]!.ToString();
+
+                // 根据contract_unit获取cus_id
+                if (!string.IsNullOrEmpty(projectInfo.contract_unit))
+                {
+                    var cusRequestObject = new
+                    {
+                        url = "https://pms.hddznet.com/PmsAPI/WorkOrderFlowAPI.asmx/GetCustomerLst",
+                        body = new { CusName = projectInfo.contract_unit },
+                        headers = new Dictionary<string, string> { { "Content-Type", "text/plain" } }
+                    };
+                    var cusResponse = httpHelper.PostAsync(pmisInfo.Url + "/hddev/sys/sysinterface/externalInterface/post", cusRequestObject,
+                            new Dictionary<string, string>
+                            {
+                                { "token", tokenService.GetTokenAsync() ?? string.Empty },
+                                { "uniwaterUtoken", tokenService.GetTokenAsync() ?? string.Empty }
+                            })
+                        .Result;
+                    var cusJson = JObject.Parse(cusResponse.Content.ReadAsStringAsync().Result);
+                    if (cusJson["Response"] is JArray { Count: > 0 } cusDataArray)
+                    {
+                        // 从模糊搜索结果中找到CusName完全匹配的记录
+                        var matchedCus = cusDataArray.FirstOrDefault(c =>
+                            string.Equals(c["CusName"]?.ToString(), projectInfo.contract_unit, StringComparison.OrdinalIgnoreCase));
+                        if (matchedCus != null)
+                        {
+                            projectInfo.cus_id = matchedCus["Id"]?.ToString();
+                            projectInfo.contract_unit = matchedCus["CusName"]?.ToString();
+                        }
+                    }
+
+                    // 根据cus_id和contract_id获取项目编号
+                    if (!string.IsNullOrEmpty(projectInfo.cus_id) && !string.IsNullOrEmpty(projectInfo.contract_id))
+                    {
+                        var cusKey = decimal.TryParse(projectInfo.cus_id, out var cusIdVal) ? cusIdVal : (decimal?)null;
+                        if (cusKey.HasValue)
+                        {
+                            var projectNoRequest = new
+                            {
+                                url = "https://pms.hddznet.com/PmsAPI/WorkOrderFlowAPI.asmx/GetPMSXiangMuNumberForCusId",
+                                body = new { CusKey = cusKey.Value, DataType = "xiangmu", ProjectNo = projectInfo.contract_id },
+                                headers = new Dictionary<string, string> { { "Content-Type", "text/plain" } }
+                            };
+                            var projectNoResponse = httpHelper.PostAsync(pmisInfo.Url + "/hddev/sys/sysinterface/externalInterface/post", projectNoRequest,
+                                    new Dictionary<string, string>
+                                    {
+                                        { "token", tokenService.GetTokenAsync() ?? string.Empty },
+                                        { "uniwaterUtoken", tokenService.GetTokenAsync() ?? string.Empty }
+                                    })
+                                .Result;
+                            var projectNoJson = JObject.Parse(projectNoResponse.Content.ReadAsStringAsync().Result);
+                            if (projectNoJson["Response"] is JArray { Count: > 0 } projectNoDataArray)
+                            {
+                                var projectNoItem = projectNoDataArray.First();
+                                projectInfo.order_no = projectNoItem["ProjectNo"]?.ToString();
+                                projectInfo.contract_id = projectNoItem["ProjectNo"]?.ToString();
+                                projectInfo.project_name = projectNoItem["ProjectName"]?.ToString();
+                            }
+                            else
+                            {
+                                // Response为空时，用FZB再获取一次
+                                var retryRequest = new
+                                {
+                                    url = "https://pms.hddznet.com/PmsAPI/WorkOrderFlowAPI.asmx/GetPMSXiangMuNumberForCusId",
+                                    body = new { CusKey = cusKey.Value, DataType = "xiangmu", ProjectNo = "FZB" },
+                                    headers = new Dictionary<string, string> { { "Content-Type", "text/plain" } }
+                                };
+                                var retryResponse = httpHelper.PostAsync(pmisInfo.Url + "/hddev/sys/sysinterface/externalInterface/post", retryRequest,
+                                        new Dictionary<string, string>
+                                        {
+                                            { "token", tokenService.GetTokenAsync() ?? string.Empty },
+                                            { "uniwaterUtoken", tokenService.GetTokenAsync() ?? string.Empty }
+                                        })
+                                    .Result;
+                                var retryJson = JObject.Parse(retryResponse.Content.ReadAsStringAsync().Result);
+                                if (retryJson["Response"] is JArray { Count: > 0 } retryDataArray)
+                                {
+                                    var retryItem = retryDataArray.First();
+                                    projectInfo.order_no = retryItem["ProjectNo"]?.ToString();
+                                    projectInfo.contract_id = retryItem["ProjectNo"]?.ToString();
+                                    projectInfo.project_name = retryItem["ProjectName"]?.ToString();
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
         return projectInfo;
@@ -390,7 +476,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             { "child_groups", new object[] { } },
             { "contract_id", projectInfo.contract_id },
             { "contract_unit", projectInfo.contract_unit },
-            { "cus_id", null },
+            { "cus_id", projectInfo.cus_id },
             { "notice_id", null },
             { "order_no", orderNo },
             { "org_id", "67" },
@@ -467,7 +553,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             { "creator_mobile", pmisInfo.UserMobile },
             { "creator_nm", pmisInfo.UserName },
             { "creator_sn", pmisInfo.UserAccount },
-            { "cus_id", null },
+            { "cus_id", projectInfo.cus_id },
             { "id", id },
             { "notice_id", null },
             { "order_no", orderNo },
@@ -574,7 +660,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             { "child_groups", new object[] { } },
             { "contract_id", projectInfo.contract_id },
             { "contract_unit", projectInfo.contract_unit },
-            { "cus_id", null },
+            { "cus_id", projectInfo.cus_id },
             { "hddev_business_key", processInfo["Response"]?["rows"]?[0]?["hddev_business_key"]?.ToString() ?? "" },
             { "hddev_proc_status", processInfo["Response"]?["rows"]?[0]?["hddev_proc_status"]?.ToString() ?? "" },
             { "hddev_proc_task", processInfo["Response"]?["rows"]?[0]?["hddev_proc_task"]?.ToString() ?? "" },
@@ -1313,8 +1399,8 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 {
                     var ProjectNamechatHistory = new List<ChatMessage>
                     {
-                        new(ChatRole.System, "根据项目名称字段：executionname和项目名称带编号字段：projectname，提取出来真正的简短项目名称，格式为“地域名称+项目”，例如：池州项目、怀化项目，平顶山项目，直接输出结果，不要要任何其他表述"),
-                        new(ChatRole.User, "executionname：" + zentaoInfo.ExecutionName + "，projectname：" + zentaoInfo.ProjectName)
+                        new(ChatRole.System, "根据以下几个字段：executionname、projectname、contract_unit、pmsprojectname提取出来真正的简短项目名称，格式为“地域名称+项目”，例如：池州项目、怀化项目，平顶山项目，直接输出结果，不要要任何其他表述。"),
+                        new(ChatRole.User, "executionname：" + zentaoInfo.ExecutionName + "，projectname：" + zentaoInfo.ProjectName+ "，contract_unit：" + projectInfo.contract_unit + "，pmsprojectname：" + projectInfo.pmsprojectname)
                     };
                     var ProjectNameRes = chatClient.GetResponseAsync(ProjectNamechatHistory, chatOptions).Result;
                     if (!string.IsNullOrWhiteSpace(ProjectNameRes?.Text))
