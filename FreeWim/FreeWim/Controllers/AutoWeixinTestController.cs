@@ -9,8 +9,7 @@ namespace FreeWim.Controllers;
 [Route("api/[controller]/[action]")]
 public class AutoWeixinTestController(
     AutoWeixinService autoWeixinService,
-    IConfiguration configuration,
-    ILogger<AutoWeixinTestController> logger) : Controller
+    IConfiguration configuration) : Controller
 {
     /// <summary>
     /// 直接调用 SendWeChatMessage
