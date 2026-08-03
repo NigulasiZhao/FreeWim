@@ -115,12 +115,12 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
                     consumed = zentaoTaskItem["consumed"]?.ToObject<double?>() ?? 0,
                     registerhours = 0.0, // 固定值
                     taskstatus = zentaoTaskItem["status"]?.ToString(),
-                    eststarted = zentaoTaskItem["estStarted"]?.ToObject<DateTime?>(),
-                    deadline = zentaoTaskItem["deadline"]?.ToObject<DateTime?>(),
-                    taskdesc = zentaoTaskItem["desc"]?.ToString(),
+                    eststarted = ParseDateTimeSafe(zentaoTaskItem["estStarted"]),
+                    deadline = ParseDateTimeSafe(zentaoTaskItem["deadline"]),
+                    taskdesc = zentaoTaskItem["desc"]?.ToString()?.Length > 1000 ? zentaoTaskItem["desc"]!.ToString()![..1000] : zentaoTaskItem["desc"]?.ToString(),
                     openedby = zentaoTaskItem["openedBy"]?.ToString(),
-                    openeddate = zentaoTaskItem["openedDate"]?.ToObject<DateTime?>(),
-                    qiwangriqi = zentaoTaskItem["qiwangriqi"]?.ToObject<DateTime?>(),
+                    openeddate = ParseDateTimeSafe(zentaoTaskItem["openedDate"]),
+                    qiwangriqi = ParseDateTimeSafe(zentaoTaskItem["qiwangriqi"]),
                     executionname = zentaoTaskItem["executionName"]?.ToString(),
                     projectname = zentaoTaskItem["projectName"]?.ToString(),
                     projectcode = projectCode
@@ -317,5 +317,15 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
         {
             pushMessageService.Push("禅道任务异常", e.Message, PushMessageService.PushIcon.Alert);
         }
+    }
+
+    /// <summary>
+    /// 安全解析日期，空字符串/null返回null
+    /// </summary>
+    private static DateTime? ParseDateTimeSafe(JToken? token)
+    {
+        if (token == null || token.Type == JTokenType.Null || string.IsNullOrWhiteSpace(token.ToString()))
+            return DateTime.Now;
+        return token.ToObject<DateTime?>();
     }
 }

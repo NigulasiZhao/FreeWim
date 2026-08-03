@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using System.Reflection;
+using FreeWim.Models.PmisAndZentao;
 using NPOI.HSSF.UserModel;
 using NPOI.HSSF.Util;
 using NPOI.SS.UserModel;
@@ -312,6 +313,110 @@ public class ExcelHelper
         }
 
         return dt;
+    }
+
+    /// <summary>
+    /// 导出工单提测数据为Excel
+    /// </summary>
+    /// <param name="data">任务数据列表</param>
+    /// <returns>Excel文件字节数组</returns>
+    public static byte[] ExportZentaoTaskTestToExcel(List<AiTaskResult> data)
+    {
+        // 按项目、模块排序
+        var sortedData = data
+            .OrderBy(x => x.Project)
+            .ThenBy(x => x.Module)
+            .ToList();
+
+        // 创建Excel工作簿
+        var workbook = new XSSFWorkbook();
+        var sheet = workbook.CreateSheet("工单提测");
+
+        // 创建标题样式
+        var headerStyle = workbook.CreateCellStyle();
+        headerStyle.FillForegroundColor = IndexedColors.LightBlue.Index;
+        headerStyle.FillPattern = FillPattern.SolidForeground;
+        headerStyle.BorderBottom = BorderStyle.Thin;
+        headerStyle.BorderLeft = BorderStyle.Thin;
+        headerStyle.BorderRight = BorderStyle.Thin;
+        headerStyle.BorderTop = BorderStyle.Thin;
+        headerStyle.Alignment = HorizontalAlignment.Center;
+        headerStyle.VerticalAlignment = VerticalAlignment.Center;
+        var headerFont = workbook.CreateFont();
+        headerFont.IsBold = true;
+        headerFont.FontHeightInPoints = 12;
+        headerFont.FontName = "宋体";
+        headerStyle.SetFont(headerFont);
+
+        // 创建数据样式（居中）
+        var dataStyle = workbook.CreateCellStyle();
+        dataStyle.BorderBottom = BorderStyle.Thin;
+        dataStyle.BorderLeft = BorderStyle.Thin;
+        dataStyle.BorderRight = BorderStyle.Thin;
+        dataStyle.BorderTop = BorderStyle.Thin;
+        dataStyle.Alignment = HorizontalAlignment.Center;
+        dataStyle.VerticalAlignment = VerticalAlignment.Center;
+        dataStyle.WrapText = true;
+        var dataFont = workbook.CreateFont();
+        dataFont.FontHeightInPoints = 11;
+        dataFont.FontName = "宋体";
+        dataStyle.SetFont(dataFont);
+
+        // 创建左对齐样式（用于需求和功能列）
+        var leftAlignStyle = workbook.CreateCellStyle();
+        leftAlignStyle.CloneStyleFrom(dataStyle);
+        leftAlignStyle.Alignment = HorizontalAlignment.Left;
+
+        // 创建标题行
+        var headerRow = sheet.CreateRow(0);
+        headerRow.Height = 30 * 20;
+        var headers = new[] { "项目", "模块", "需求", "功能", "提测日期" };
+        for (int i = 0; i < headers.Length; i++)
+        {
+            var cell = headerRow.CreateCell(i);
+            cell.SetCellValue(headers[i]);
+            cell.CellStyle = headerStyle;
+        }
+
+        // 设置列宽
+        sheet.SetColumnWidth(0, 20 * 256); // 项目
+        sheet.SetColumnWidth(1, 20 * 256); // 模块
+        sheet.SetColumnWidth(2, 45 * 256); // 需求
+        sheet.SetColumnWidth(3, 45 * 256); // 功能
+        sheet.SetColumnWidth(4, 15 * 256); // 提测日期
+
+        // 填充数据
+        for (int i = 0; i < sortedData.Count; i++)
+        {
+            var item = sortedData[i];
+            var row = sheet.CreateRow(i + 1);
+            row.Height = 25 * 20;
+
+            var cell0 = row.CreateCell(0);
+            cell0.SetCellValue(item.Project ?? "");
+            cell0.CellStyle = dataStyle;
+
+            var cell1 = row.CreateCell(1);
+            cell1.SetCellValue(item.Module ?? "");
+            cell1.CellStyle = dataStyle;
+
+            var cell2 = row.CreateCell(2);
+            cell2.SetCellValue(item.Requirement ?? "");
+            cell2.CellStyle = leftAlignStyle;
+
+            var cell3 = row.CreateCell(3);
+            cell3.SetCellValue(item.Function ?? "");
+            cell3.CellStyle = leftAlignStyle;
+
+            var cell4 = row.CreateCell(4);
+            cell4.SetCellValue(item.TestDate ?? "");
+            cell4.CellStyle = dataStyle;
+        }
+
+        // 导出为字节数组
+        using var memoryStream = new MemoryStream();
+        workbook.Write(memoryStream);
+        return memoryStream.ToArray();
     }
 
     public class ExportDataColumn
