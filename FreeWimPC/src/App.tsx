@@ -13,6 +13,7 @@ import { ZhengzhouPunchCardPage } from '@/pages/ZhengzhouPunchCardPage'
 import { PmisWorkTimePage } from '@/pages/PmisWorkTimePage'
 import { MealSubsidyPage } from '@/pages/MealSubsidyPage'
 import { MealSubsidyOverviewPage } from '@/pages/MealSubsidyOverviewPage'
+import { ZentaoTaskTestPage } from '@/pages/ZentaoTaskTestPage'
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/pmis-work-time" element={<PmisWorkTimePage />} />
         <Route path="/meal-subsidy" element={<MealSubsidyPage />} />
         <Route path="/meal-subsidy-overview" element={<MealSubsidyOverviewPage />} />
+        <Route path="/zentao-task-test" element={<ZentaoTaskTestPage />} />
       </Routes>
     </MainLayout>
   )
