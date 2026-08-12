@@ -315,55 +315,39 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
         var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
         var requestObject = new
         {
-            url = pmisInfo.Url + "/hddev/form/formobjectdata/project_query:1/query.json",
-            body = new
-            {
-                index = 1,
-                size = -1,
-                conditions = new[]
+            index = 1,
+            size = 99999,
+            conditions = new[]
                 {
                     new
                     {
-                        Field = "contract_id",
-                        Value = projectCode,
-                        Operate = "like",
-                        Relation = "or"
+                        Field = "type",
+                        Value = "project",
+                        Operate = "=",
+                        Relation = "and"
                     },
                     new
                     {
-                        Field = "contract_unit",
+                        Field = "id",
                         Value = projectCode,
-                        Operate = "like",
-                        Relation = "or"
-                    },
-                    new
-                    {
-                        Field = "project_name",
-                        Value = projectCode,
-                        Operate = "like",
-                        Relation = "or"
+                        Operate = "=",
+                        Relation = "and"
                     }
                 },
-                order = Array.Empty<object>(),
-                authority = new
-                {
-                    tenantIds = (object?)null
-                },
-                conditionsSql = Array.Empty<object>()
-            }
+            order = Array.Empty<object>()
         };
-        var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/hddev/sys/sysinterface/externalInterface/post", requestObject,
-                new Dictionary<string, string> { { "authorization", tokenService.GetTokenAsync() ?? string.Empty } })
+        var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/unioa/projectPlan/listProject", requestObject,
+                new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
             .Result;
         var projectJson = JObject.Parse(postRespone.Content.ReadAsStringAsync().Result);
         if (projectJson["Response"] != null)
             if (projectJson["Response"]?["rows"] is JArray { Count: > 0 } dataArray)
             {
                 var jToken = dataArray.First();
-                projectInfo.contract_id = jToken["contract_id"]!.ToString();
-                projectInfo.contract_unit = jToken["contract_unit"]!.ToString();
-                projectInfo.project_name = jToken["project_name"]!.ToString();
-                projectInfo.pmsprojectname = jToken["project_name"]!.ToString();
+                projectInfo.contract_id = jToken["id"]!.ToString();
+                projectInfo.contract_unit = jToken["contractUnit"]!.ToString();
+                projectInfo.project_name = jToken["name"]!.ToString();
+                projectInfo.pmsprojectname = jToken["name"]!.ToString();
 
                 // 根据contract_unit获取cus_id
                 if (!string.IsNullOrEmpty(projectInfo.contract_unit))
