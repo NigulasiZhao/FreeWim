@@ -337,7 +337,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             order = Array.Empty<object>()
         };
         var postRespone = httpHelper.PostAsync(pmisInfo.Url + "/unioa/projectPlan/listProject", requestObject,
-                new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
+                new Dictionary<string, string> { { "authorization", tokenService.GetTokenAsync() ?? string.Empty } })
             .Result;
         var projectJson = JObject.Parse(postRespone.Content.ReadAsStringAsync().Result);
         if (projectJson["Response"] != null)
@@ -1176,7 +1176,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
         using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
         var result = dbConnection.Query<OaWorkoverTimeOutput>($@"
             WITH CalculatedOvertime AS (
-                SELECT
+                SELECT DISTINCT ON (a.attendancedate::date)
                     a.clockintime,
                     CASE
                         WHEN EXTRACT(EPOCH FROM (a.clockintime::time - '17:30:00'::time)) / 3600 < 1 THEN 0
@@ -1188,6 +1188,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                     AND b.checkinrule <> '休息'
                     AND a.attendancedate >= '{startTime}'
                     AND a.attendancedate <= '{endTime}'
+                ORDER BY a.attendancedate::date, a.clockintime DESC
             )
             SELECT
                 to_char(clockintime, 'yyyy-MM-dd') AS attendancedate,
