@@ -977,6 +977,16 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
             var overTimeResult = JObject.Parse(overTimeResponse.Content.ReadAsStringAsync().Result);
             if (!bool.Parse(overTimeResult["success"]?.ToString() ?? string.Empty)) continue;
             if (string.IsNullOrEmpty(overTimeResult["data"]?["startTime"]?.ToString()) || string.IsNullOrEmpty(overTimeResult["data"]?["endTime"]?.ToString())) continue;
+            //endTime不一定是最晚的下班时间，若allDayResult中有更晚的打卡记录，则取最晚的作为下班时间
+            var overTimeData = overTimeResult["data"] as JObject;
+            DateTime? latestClockOut = null;
+            if (overTimeData?["allDayResult"] is JArray allDayResult)
+                foreach (var clockItem in allDayResult)
+                    if (DateTime.TryParse(clockItem?.ToString(), out var clockTime) && (latestClockOut == null || clockTime > latestClockOut))
+                        latestClockOut = clockTime;
+            if (latestClockOut != null && latestClockOut != DateTime.Parse(overTimeData?["endTime"]?.ToString() ?? string.Empty))
+                if (latestClockOut.Value > DateTime.Parse(overTimeResult["data"]?["endTime"]?.ToString() ?? string.Empty))
+                    overTimeData!["endTime"] = latestClockOut.Value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             var overTimeHours = Math.Floor((DateTime.Parse(overTimeResult["data"]?["endTime"]?.ToString() ?? string.Empty) -
                                             DateTime.Parse(overTimeResult["data"]?["startTime"]?.ToString() ?? string.Empty)).TotalHours * 2) / 2;
             if (overTimeHours < 1)
