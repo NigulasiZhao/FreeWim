@@ -443,7 +443,7 @@ public class AttendanceService(
                                                                   ({daydetail.Id},
                                                                    {daydetail.RecordId},
                                                                    '{daydetail.ClockInType}',
-                                                                   {(string.IsNullOrEmpty(daydetail.ClockInTime) ? "null" : $"to_timestamp('{daydetail.ClockInTime:yyyy-MM-dd HH:mm:ss}', 'yyyy-mm-dd hh24:mi:ss')")},
+                                                                   {(string.IsNullOrEmpty(daydetail.ClockInTime) ? "null" : $"to_timestamp('{DateTime.Parse(daydetail.ClockInTime):yyyy-MM-dd HH:mm:ss}', 'yyyy-mm-dd hh24:mi:ss')")},
                                                                    to_timestamp('{flagedate:yyyy-MM-dd 00:00:00}', 'yyyy-mm-dd hh24:mi:ss'));
                                                           """);
                         }
