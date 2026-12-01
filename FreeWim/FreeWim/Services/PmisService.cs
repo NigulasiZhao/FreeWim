@@ -218,6 +218,179 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
     }
 
     /// <summary>
+    /// 根据日期及用户ID获取每日工作计划明细（不传 type）
+    /// </summary>
+    /// <param name="fillDate"></param>
+    /// <param name="userId"></param>
+    /// <returns></returns>
+    public JObject QueryWorkDetailByDateNoType(string fillDate, string userId)
+    {
+        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>();
+        var httpHelper = new HttpRequestHelper();
+        var getResponse = httpHelper.GetAsync(pmisInfo!.Url + $"/unioa/job/userWork/getByDateAndUserId?fillDate={fillDate}&userId={userId}",
+            new Dictionary<string, string> { { "authorization", tokenService.GetTokenAsync() ?? string.Empty } }).Result;
+        var json = JObject.Parse(getResponse.Content.ReadAsStringAsync().Result);
+        return json;
+    }
+
+    /// <summary>
+    /// 获取指定组（pid）下的所有人员信息
+    /// </summary>
+    /// <param name="pid">人员组ID，如 67（管网产品组）</param>
+    /// <returns>人员列表（id/name/orgName...）</returns>
+    public JArray QueryGroupUsers(string pid)
+    {
+        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+        var token = tokenService.GetTokenAsync() ?? string.Empty;
+        var httpHelper = new HttpRequestHelper();
+        var response = httpHelper.PostAsync($"{pmisInfo.Url}/sys/user/groupOfUser.json?=",
+            new { pid },
+            new Dictionary<string, string>
+            {
+                { "tenant-id", pmisInfo.App ?? string.Empty },
+                { "token", token },
+                { "uniwaterUtoken", token }
+            }).Result;
+        var json = JObject.Parse(response.Content.ReadAsStringAsync().Result);
+        return json["Response"] as JArray ?? [];
+    }
+
+    /// <summary>
+    /// 按日期查询组内所有人员的日报摘要：
+    /// 先调 groupOfUser.json 取人员，再逐人拼 userId 调 getByDateAndUserId，组装返回
+    /// </summary>
+    /// <param name="fillDate">yyyy-MM-dd</param>
+    /// <param name="pid">人员组ID</param>
+    public async Task<List<DailyReportSummaryItem>> QueryDailyReportSummary(string fillDate, string pid)
+    {
+        var users = QueryGroupUsers(pid)
+            .OfType<JObject>()
+            .Where(u => u["type"]?.ToString() == "user" || u["type"] == null)
+            .ToList();
+
+        using var semaphore = new SemaphoreSlim(8);
+        var tasks = users.Select(async user =>
+        {
+            await semaphore.WaitAsync();
+            try
+            {
+                var item = new DailyReportSummaryItem
+                {
+                    UserId = user["id"]?.ToString() ?? string.Empty,
+                    UserName = user["name"]?.ToString() ?? string.Empty,
+                    OrgName = user["orgName"]?.ToString() ?? string.Empty,
+                    FillDate = fillDate
+                };
+                if (string.IsNullOrEmpty(item.UserId)) return item;
+
+                try
+                {
+                    // 单人查询失败不阻塞整体
+                    var body = await Task.Run(() => QueryWorkDetailByDateNoType(fillDate, item.UserId));
+                    if (body["Code"]?.ToString() == "0" && body["Response"] is JObject resp)
+                    {
+                        item.HaveData = resp["haveData"]?.Value<bool>() ?? false;
+                        item.Status = resp["status"]?.Value<int?>() ?? 0;
+                        item.SubmitTime = resp["submitTime"]?.Value<long?>();
+                        item.RestDay = resp["restDay"]?.Value<bool>() ?? false;
+                        item.Overtime = double.TryParse(resp["overtime"]?["overTime"]?.ToString(), out var ot) ? ot : 0;
+                        item.Submitted = item.HaveData && item.Status == 1;
+
+                        if (resp["goWorks"] is JArray goWorks && goWorks.Count > 0)
+                        {
+                            item.GoTime = goWorks[0]["time"]?.ToString() ?? string.Empty;
+                            item.GoStatus = goWorks[0]["clockInStatusName"]?.ToString() ?? string.Empty;
+                        }
+                        if (resp["offWorks"] is JArray offWorks && offWorks.Count > 0)
+                        {
+                            var last = offWorks.OfType<JObject>().Last();
+                            item.OffTime = last["time"]?.ToString() ?? string.Empty;
+                            item.OffStatus = last["clockInStatusName"]?.ToString() ?? string.Empty;
+                        }
+                    }
+                }
+                catch
+                {
+                    // 忽略单人异常
+                }
+
+                return item;
+            }
+            finally
+            {
+                semaphore.Release();
+            }
+        });
+
+        var results = await Task.WhenAll(tasks);
+        return results.ToList();
+    }
+
+    /// <summary>
+    /// 按周查询组内所有人员的周报摘要（上班/出差/请假天数、加班、是否提交等）
+    /// </summary>
+    /// <param name="beginDate">该周周一 yyyy-MM-dd</param>
+    /// <param name="endDate">该周周日 yyyy-MM-dd</param>
+    /// <param name="pid">人员组ID</param>
+    public async Task<List<WeeklyReportSummaryItem>> QueryWeeklyReportSummary(string beginDate, string endDate, string pid)
+    {
+        var users = QueryGroupUsers(pid)
+            .OfType<JObject>()
+            .Where(u => u["type"]?.ToString() == "user" || u["type"] == null)
+            .ToList();
+
+        using var semaphore = new SemaphoreSlim(8);
+        var tasks = users.Select(async user =>
+        {
+            await semaphore.WaitAsync();
+            try
+            {
+                var item = new WeeklyReportSummaryItem
+                {
+                    UserId = user["id"]?.ToString() ?? string.Empty,
+                    UserName = user["name"]?.ToString() ?? string.Empty,
+                    OrgName = user["orgName"]?.ToString() ?? string.Empty,
+                    BeginDate = beginDate,
+                    EndDate = endDate
+                };
+                if (string.IsNullOrEmpty(item.UserId)) return item;
+
+                try
+                {
+                    // 单人周报查询失败不阻塞整体
+                    var weekInfo = new WeekDayInfo { StartOfWeek = beginDate, EndOfWeek = endDate };
+                    var body = await Task.Run(() => QueryWorkByWeek(weekInfo, item.UserId));
+                    if (body["Code"]?.ToString() != "0" || body["Response"] is not JObject resp) return item;
+
+                    item.HaveData = resp["haveData"]?.Value<bool>() ?? false;
+                    item.Status = resp["status"]?.Value<int?>() ?? 0;
+                    item.SubmitTime = resp["submitTime"]?.Value<long?>();
+                    item.FillWeek = resp["fillWeek"]?.ToString() ?? string.Empty;
+                    item.WorkSummary = resp["workSummary"]?.ToString() ?? string.Empty;
+                    item.Submitted = item.HaveData && item.Status == 1;
+                    item.GoWorkDays = double.TryParse(resp["goWorkDays"]?.ToString(), out var gw) ? gw : 0;
+                    item.OutDays = double.TryParse(resp["outDays"]?.ToString(), out var od) ? od : 0;
+                    item.LeaveDays = double.TryParse(resp["leaveDays"]?.ToString(), out var ld) ? ld : 0;
+                    item.Overtime = double.TryParse(resp["overtime"]?.ToString(), out var ot) ? ot : 0;
+                }
+                catch
+                {
+                    // 忽略单人异常
+                }
+
+                return item;
+            }
+            finally
+            {
+                semaphore.Release();
+            }
+        });
+
+        var results = await Task.WhenAll(tasks);
+        return results.ToList();
+    }
+
+    /// <summary>
     /// 提交工作日报
     /// </summary>
     /// <param name="fillDate"></param>
@@ -723,7 +896,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
     /// </summary>
     /// <param name="weekDayInfo"></param>
     /// <returns></returns>
-    public JObject QueryWorkDetailByWeek(WeekDayInfo weekDayInfo)
+    public JObject QueryWorkDetailByWeek(WeekDayInfo weekDayInfo, string? userId = null)
     {
         PMISInfo pmisInfo;
         pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
@@ -731,14 +904,14 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
         var getResponse = httpHelper.PostAsync(pmisInfo.Url + $"/unioa/job/userWork/queryMyCommit", new
         {
             index = 1,
-            size = 30,
+            size = 9999,
             conditions = new object[] { },
             order = new object[] { },
             data = new
             {
                 beginDate = weekDayInfo.StartOfWeek,
                 endDate = weekDayInfo.EndOfWeek,
-                userId = pmisInfo.UserId
+                userId = userId ?? pmisInfo.UserId
             }
         },
             new Dictionary<string, string> { { "authorization", tokenService.GetTokenAsync() ?? string.Empty } }).Result;
@@ -751,11 +924,11 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
     /// </summary>
     /// <param name="weekDayInfo"></param>
     /// <returns></returns>
-    public JObject QueryWorkByWeek(WeekDayInfo weekDayInfo)
+    public JObject QueryWorkByWeek(WeekDayInfo weekDayInfo, string? userId = null)
     {
         var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
         var httpHelper = new HttpRequestHelper();
-        var getResponse = httpHelper.GetAsync(pmisInfo.Url + $"/unioa/job/weekWork/getByDateAndUserId?fillDate={weekDayInfo.StartOfWeek}&userId={pmisInfo.UserId}",
+        var getResponse = httpHelper.GetAsync(pmisInfo.Url + $"/unioa/job/weekWork/getByDateAndUserId?fillDate={weekDayInfo.StartOfWeek}&userId={userId ?? pmisInfo.UserId}",
             new Dictionary<string, string> { { "authorization", tokenService.GetTokenAsync() ?? string.Empty } }).Result;
         var json = JObject.Parse(getResponse.Content.ReadAsStringAsync().Result);
         return json;
@@ -1558,7 +1731,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
     public async Task<JsonElement> GetBpmInstanceDetailAsync(string businessKey)
     {
         var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
-        var token = tokenService.GetAdminTokenAsync();
+        var token = tokenService.GetTokenAsync();
 
         var httpHelper = new HttpRequestHelper();
         var response = await httpHelper.PostAsync(
@@ -1581,7 +1754,7 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
     public async Task<JsonElement> GetBpmInstanceHistoryAsync(string id, string formHtmlId)
     {
         var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
-        var token = tokenService.GetAdminTokenAsync();
+        var token = tokenService.GetTokenAsync();
 
         var httpHelper = new HttpRequestHelper();
         var response = await httpHelper.GetAsync(

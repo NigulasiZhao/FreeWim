@@ -78,11 +78,8 @@ pc-admin/
 | `/dayreport` | 工作报告统计 |
 | `/overtime` | 加班申请查询 |
 | `/leave` | 调休申请查询 |
-| `/abnormal` | 考勤异常汇总 |
 | `/week-overtime` | 周末加班统计 |
-| `/yinuo` | 使用情况汇总 |
 | `/punch-card` | 郑州打卡查询 |
-| `/pmis-work-time` | PMIS工时 |
 
 ## 开发规范
 

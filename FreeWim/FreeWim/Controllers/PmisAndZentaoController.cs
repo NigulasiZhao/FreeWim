@@ -639,94 +639,91 @@ public class PmisAndZentaoController(
     }
 
     /// <summary>
-    /// 获取一诺部门使用情况
+    /// 按日期查询组内人员日报摘要（上下班时间、是否提交日报）
     /// </summary>
     /// <returns></returns>
     [Tags("PMIS")]
-    [EndpointSummary("获取一诺部门使用情况")]
+    [EndpointSummary("按日期查询组内人员日报摘要")]
     [HttpPost]
-    public IResult OrgPage(OrgPageInput input)
+    public async Task<IResult> QueryDailyReportSummary([FromBody] DailyReportSummaryInput input)
     {
-        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
-        var targetUrl = pmisInfo.Url.TrimEnd('/') + "/uniwim/message/useSta/orgPage";
-        var httpHelper = new HttpRequestHelper();
-        var postResponse = httpHelper.PostAsync(targetUrl, new
+        try
         {
-            index = 1,
-            size = -1,
-            data = new
-            {
-                endTime = input.EndTime,
-                startTime = input.StartTime,
-                orgIds = input.OrgIds
-            }
-        },
-            new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
-            .Result;
-        var result = postResponse.Content.ReadAsStringAsync().Result;
-        return Results.Content(result, "application/json");
+            var fillDate = string.IsNullOrWhiteSpace(input.FillDate)
+                ? DateTime.Now.ToString("yyyy-MM-dd")
+                : input.FillDate;
+            var pid = string.IsNullOrWhiteSpace(input.Pid) ? "67" : input.Pid;
+            var rows = await pmisService.QueryDailyReportSummary(fillDate, pid);
+            return Results.Json(new { Code = 0, Message = "OK", Response = new { rows, total = rows.Count } });
+        }
+        catch (Exception ex)
+        {
+            return Results.Json(new { Code = 500, ex.Message }, statusCode: 500);
+        }
     }
 
     /// <summary>
-    /// 获取一诺人员使用情况
+    /// 按日期及用户ID查询日报详情
     /// </summary>
     /// <returns></returns>
     [Tags("PMIS")]
-    [EndpointSummary("获取一诺人员使用情况")]
-    [HttpPost]
-    public IResult PersonPage(OrgPageInput input)
+    [EndpointSummary("按日期及用户ID查询日报详情")]
+    [HttpGet]
+    public IResult QueryDailyReportDetail(string fillDate, string userId)
     {
-        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
-        var targetUrl = pmisInfo.Url.TrimEnd('/') + "/uniwim/message/useSta/personPage";
-        var httpHelper = new HttpRequestHelper();
-        var postResponse = httpHelper.PostAsync(targetUrl, new
+        try
         {
-            index = 1,
-            size = -1,
-            data = new
-            {
-                endTime = input.EndTime,
-                startTime = input.StartTime,
-                orgIds = input.OrgIds
-            }
-        },
-            new Dictionary<string, string> { { "authorization", tokenService.GetAdminTokenAsync() ?? string.Empty } })
-            .Result;
-        var result = postResponse.Content.ReadAsStringAsync().Result;
-        return Results.Content(result, "application/json");
+            var result = pmisService.QueryWorkDetailByDateNoType(fillDate, userId);
+            return Results.Content(result.ToString(Newtonsoft.Json.Formatting.None), "application/json");
+        }
+        catch (Exception ex)
+        {
+            return Results.Json(new { Code = 500, ex.Message }, statusCode: 500);
+        }
     }
 
     /// <summary>
-    /// 获取PMIS工时统计数据
+    /// 按周查询组内人员周报摘要（上班/出差/请假天数、是否提交）
     /// </summary>
     /// <returns></returns>
     [Tags("PMIS")]
-    [EndpointSummary("获取PMIS工时统计数据")]
+    [EndpointSummary("按周查询组内人员周报摘要")]
     [HttpPost]
-    public IResult QueryPmisWorkTime([FromBody] QueryPmisWorkTimeInput input)
+    public async Task<IResult> QueryWeeklyReportSummary([FromBody] WeeklyReportSummaryInput input)
     {
-        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
-        var targetUrl = pmisInfo.Url.TrimEnd('/') + "/hd-oa/api/oaStatistics/queryWebRangeTotalList";
-        var httpHelper = new HttpRequestHelper();
-        var postResponse = httpHelper.PostAsync(targetUrl, new
+        try
         {
-            index = 1,
-            size = 1000,
-            conditions = Array.Empty<object>(),
-            order = new[] { new { Field = input.OrderField ?? "workTime" } },
-            data = new
-            {
-                type = "",
-                groupIds = input.GroupIds ?? new[] { "67" },
-                checkIds = input.CheckIds ?? new[] { 433 },
-                startDate = input.StartDate,
-                endDate = input.EndDate
-            }
-        },
-            new Dictionary<string, string> { { "uniwater_utoken", tokenService.GetAdminTokenAsync() ?? string.Empty } })
-            .Result;
-
-        var result = postResponse.Content.ReadAsStringAsync().Result;
-        return Results.Content(result, "application/json");
+            if (string.IsNullOrWhiteSpace(input.BeginDate) || string.IsNullOrWhiteSpace(input.EndDate))
+                return Results.Json(new { Code = 400, Message = "BeginDate/EndDate 必填（周一/周日）" }, statusCode: 400);
+            var pid = string.IsNullOrWhiteSpace(input.Pid) ? "67" : input.Pid;
+            var rows = await pmisService.QueryWeeklyReportSummary(input.BeginDate, input.EndDate, pid);
+            return Results.Json(new { Code = 0, Message = "OK", Response = new { rows, total = rows.Count } });
+        }
+        catch (Exception ex)
+        {
+            return Results.Json(new { Code = 500, ex.Message }, statusCode: 500);
+        }
     }
+
+    /// <summary>
+    /// 按周及用户ID查询周报明细（queryMyCommit）
+    /// </summary>
+    /// <returns></returns>
+    [Tags("PMIS")]
+    [EndpointSummary("按周及用户ID查询周报明细")]
+    [HttpGet]
+    public IResult QueryWeeklyReportDetail(string beginDate, string endDate, string userId)
+    {
+        try
+        {
+            var weekInfo = new WeekDayInfo { StartOfWeek = beginDate, EndOfWeek = endDate };
+            var result = pmisService.QueryWorkDetailByWeek(weekInfo, userId);
+            return Results.Content(result.ToString(Newtonsoft.Json.Formatting.None), "application/json");
+        }
+        catch (Exception ex)
+        {
+            return Results.Json(new { Code = 500, ex.Message }, statusCode: 500);
+        }
+    }
+
 }

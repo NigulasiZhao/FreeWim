@@ -4,6 +4,7 @@ bin
 obj
 Log
 Export
+node_modules
 # local env files
 .env.local
 .env.*.local

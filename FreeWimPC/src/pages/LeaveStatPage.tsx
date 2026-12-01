@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Calendar, RangeValue } from '@/components/ui/calendar'
-import { queryLeaveHoursStat, type LeaveStatItem } from '@/api/leave'
+import { queryLeaveStatAbnormal, type LeaveStatItem } from '@/api/leave'
 
 const leaveTypeLabels: Record<string, { label: string; color: string }> = {
   compensatedLeave: { label: '调休', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' },
@@ -28,7 +28,7 @@ function getDefaultDateRange(): RangeValue {
   return { start, end }
 }
 
-type SortField = 'user_name' | 'compensatedLeave' | 'personalLeave' | 'sickLeave' | 'marriageLeave' | 'bereavement' | 'maternityLeave' | 'prenatalCheckup' | 'paternityLeave' | 'nursingLeave' | 'travelLeave' | 'total_hours'
+type SortField = 'user_name' | 'compensatedLeave' | 'personalLeave' | 'sickLeave' | 'marriageLeave' | 'bereavement' | 'maternityLeave' | 'prenatalCheckup' | 'paternityLeave' | 'nursingLeave' | 'travelLeave' | 'missingCardDays' | 'earlyLeaveDays' | 'supplementCardDays' | 'total_days'
 type SortOrder = 'asc' | 'desc'
 
 export function LeaveStatPage() {
@@ -37,7 +37,7 @@ export function LeaveStatPage() {
   const [dateRange, setDateRange] = useState<RangeValue>(getDefaultDateRange)
   const [orgName, setOrgName] = useState('管网产品组')
   const [applicant, setApplicant] = useState('')
-  const [sortField, setSortField] = useState<SortField>('total_hours')
+  const [sortField, setSortField] = useState<SortField>('total_days')
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc')
 
   const dateRangeRef = useRef(dateRange)
@@ -52,7 +52,7 @@ export function LeaveStatPage() {
     const range = dateRangeRef.current
 
     try {
-      const res = await queryLeaveHoursStat({
+      const res = await queryLeaveStatAbnormal({
         startDate: fmt(range.start),
         endDate: fmt(range.end),
         departmentName: orgName || undefined,
@@ -141,7 +141,10 @@ export function LeaveStatPage() {
                     <SortableHeader field="paternityLeave" label="陪产假" />
                     <SortableHeader field="nursingLeave" label="哺乳假" />
                     <SortableHeader field="travelLeave" label="路程假" />
-                    <SortableHeader field="total_hours" label="合计" />
+                    <SortableHeader field="missingCardDays" label="缺卡天数" />
+                    <SortableHeader field="earlyLeaveDays" label="早退天数" />
+                    <SortableHeader field="supplementCardDays" label="补卡天数" />
+                    <SortableHeader field="total_days" label="合计" />
                   </tr>
                 </thead>
                 <tbody>
@@ -168,9 +171,36 @@ export function LeaveStatPage() {
                           </td>
                         )
                       })}
+                      <td className="px-2 py-3.5 text-center">
+                        {item.missingCardDays > 0 ? (
+                          <span className="inline-block min-w-[2.5rem] px-2 py-1 rounded-full bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 font-mono text-sm">
+                            {item.missingCardDays}
+                          </span>
+                        ) : (
+                          <span className="text-gray-300 dark:text-gray-600">-</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-3.5 text-center">
+                        {item.earlyLeaveDays > 0 ? (
+                          <span className="inline-block min-w-[2.5rem] px-2 py-1 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 font-mono text-sm">
+                            {item.earlyLeaveDays}
+                          </span>
+                        ) : (
+                          <span className="text-gray-300 dark:text-gray-600">-</span>
+                        )}
+                      </td>
+                      <td className="px-2 py-3.5 text-center">
+                        {item.supplementCardDays > 0 ? (
+                          <span className="inline-block min-w-[2.5rem] px-2 py-1 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 font-mono text-sm">
+                            {item.supplementCardDays}
+                          </span>
+                        ) : (
+                          <span className="text-gray-300 dark:text-gray-600">-</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3.5 text-center">
                         <span className="inline-block min-w-[2.5rem] px-2 py-1 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-white font-mono text-sm font-medium">
-                          {item.total_hours}
+                          {item.total_days}
                         </span>
                       </td>
                     </motion.tr>

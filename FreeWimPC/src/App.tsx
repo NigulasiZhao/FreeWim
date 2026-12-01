@@ -6,11 +6,8 @@ import { WorkReportPage } from '@/pages/WorkReportPage'
 import { OvertimeQueryPage } from '@/pages/OvertimeQueryPage'
 import { LeaveQueryPage } from '@/pages/LeaveQueryPage'
 import { LeaveStatPage } from '@/pages/LeaveStatPage'
-import { AttendanceAbnormalPage } from '@/pages/AttendanceAbnormalPage'
 import { WeekendOvertimePage } from '@/pages/WeekendOvertimePage'
-import { YinuoUsagePage } from '@/pages/YinuoUsagePage'
 import { ZhengzhouPunchCardPage } from '@/pages/ZhengzhouPunchCardPage'
-import { PmisWorkTimePage } from '@/pages/PmisWorkTimePage'
 import { MealSubsidyPage } from '@/pages/MealSubsidyPage'
 import { MealSubsidyOverviewPage } from '@/pages/MealSubsidyOverviewPage'
 import { ZentaoTaskTestPage } from '@/pages/ZentaoTaskTestPage'
@@ -26,11 +23,8 @@ export default function App() {
         <Route path="/overtime" element={<OvertimeQueryPage />} />
         <Route path="/leave" element={<LeaveQueryPage />} />
         <Route path="/leave-stat" element={<LeaveStatPage />} />
-        <Route path="/abnormal" element={<AttendanceAbnormalPage />} />
         <Route path="/week-overtime" element={<WeekendOvertimePage />} />
-        <Route path="/yinuo" element={<YinuoUsagePage />} />
         <Route path="/punch-card" element={<ZhengzhouPunchCardPage />} />
-        <Route path="/pmis-work-time" element={<PmisWorkTimePage />} />
         <Route path="/meal-subsidy" element={<MealSubsidyPage />} />
         <Route path="/meal-subsidy-overview" element={<MealSubsidyOverviewPage />} />
         <Route path="/zentao-task-test" element={<ZentaoTaskTestPage />} />

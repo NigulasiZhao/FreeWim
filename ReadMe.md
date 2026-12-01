@@ -87,7 +87,6 @@ FreeWim 的数据看板是可视化管理和监控的核心模块，让开发者
 | **打卡时间设置** | `/daka` | **预设打卡时间/查询打卡任务状态**，实现个性化管理。 |
 | **加班统计看板** | `/weekovertiem` | **周加班统计数据**，查看加班申请和审批情况。 |
 | **工时统计看板** | `/workhours` | **工时统计分析**，查看任务工时分布。 |
-| **一诺看板** | `/yinuo` | **一诺消息交互界面**，管理自动消息。 |
 | **网络监控看板** | `/network` | **网络性能监控**，实时查看网速、延迟、丢包等指标。 |
 | **流量监控看板** | `/trafficstatistics` | **设备流量统计**，查看各设备的网络使用情况、每日流量趋势、时段流量占比分析。 |
 | **Hangfire 任务管理** | `/hangfire` | **后台任务调度管理**，监控和管理所有定时任务。 |
@@ -302,8 +301,7 @@ FreeWim/
 │   ├── TrafficMonitoring.html      # 流量监控看板
 │   ├── WorkHours.html              # 工时统计看板
 │   ├── WeekOverTime.html           # 加班统计看板
-│   ├── AttendanceApplication.html  # 打卡设置页面
-│   └── Yinuo.html                  # 一诺消息页面
+│   └── AttendanceApplication.html  # 打卡设置页面
 ├── Program.cs                  # 应用入口及服务配置（包含自动服务注册）
 ├── Dockerfile                  # Docker 镜像构建文件
 └── appsettings.json           # 应用配置文件（支持环境变量覆盖）

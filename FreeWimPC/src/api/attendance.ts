@@ -39,34 +39,6 @@ export async function getUserClockInDetails(params: {
   return api.post<AttendanceRecord[]>('/api/AttendanceRecord/GetUserClockInDetails', params)
 }
 
-// 考勤异常汇总
-export async function getAttendanceAbnormalSummary(params: {
-  startTime: string
-  endTime: string
-  orgName?: string
-  userName?: string
-  page?: number
-  rows?: number
-  order?: string
-  sort?: 'asc' | 'desc'
-}) {
-  return api.post<AttendanceRecord[]>('/api/AttendanceRecord/AttendanceAbnormalSummary', params)
-}
-
-// 考勤异常明细
-export async function getAttendanceAbnormalDetail(params: {
-  startTime: string
-  endTime: string
-  userId: string
-  orgId?: string
-  page?: number
-  rows?: number
-  order?: string
-  sort?: 'asc' | 'desc'
-}) {
-  return api.post<AttendanceRecord[]>('/api/AttendanceRecord/AttendanceAbnormalDetail', params)
-}
-
 // 周末加班统计
 export async function getWorkingOvertimeOnWeekends(params: {
   startTime: string

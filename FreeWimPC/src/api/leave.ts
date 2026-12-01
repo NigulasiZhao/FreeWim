@@ -17,8 +17,8 @@ export async function queryLeaveApply(params: {
   }>('/api/Leave/QueryLeaveApply', params)
 }
 
-// 请假统计
-export async function queryLeaveHoursStat(params: {
+// 请假统计（含考勤异常天数，请假时长按 7.5 小时/天 换算为天）
+export async function queryLeaveStatAbnormal(params: {
   startDate?: string
   endDate?: string
   departmentName?: string
@@ -27,7 +27,7 @@ export async function queryLeaveHoursStat(params: {
   return api.post<{
     rows: LeaveStatItem[]
     total: number
-  }>('/api/Leave/QueryLeaveHoursStat', params)
+  }>('/api/Leave/QueryLeaveStatAbnormal', params)
 }
 
 export interface LeaveStatItem {
@@ -42,5 +42,8 @@ export interface LeaveStatItem {
   paternityLeave: number   // 陪产假
   nursingLeave: number     // 哺乳假
   travelLeave: number      // 路程假
-  total_hours: number       // 合计
+  missingCardDays: number    // 缺卡天数
+  earlyLeaveDays: number     // 早退天数
+  supplementCardDays: number // 补卡天数
+  total_days: number       // 合计（天）
 }
