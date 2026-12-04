@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { MainLayout } from '@/layouts/MainLayout'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { WorkHoursPage } from '@/pages/WorkHoursPage'
@@ -9,7 +9,6 @@ import { LeaveStatPage } from '@/pages/LeaveStatPage'
 import { WeekendOvertimePage } from '@/pages/WeekendOvertimePage'
 import { ZhengzhouPunchCardPage } from '@/pages/ZhengzhouPunchCardPage'
 import { MealSubsidyPage } from '@/pages/MealSubsidyPage'
-import { MealSubsidyOverviewPage } from '@/pages/MealSubsidyOverviewPage'
 import { ZentaoTaskTestPage } from '@/pages/ZentaoTaskTestPage'
 
 export default function App() {
@@ -26,7 +25,7 @@ export default function App() {
         <Route path="/week-overtime" element={<WeekendOvertimePage />} />
         <Route path="/punch-card" element={<ZhengzhouPunchCardPage />} />
         <Route path="/meal-subsidy" element={<MealSubsidyPage />} />
-        <Route path="/meal-subsidy-overview" element={<MealSubsidyOverviewPage />} />
+        <Route path="/meal-subsidy-overview" element={<Navigate to="/meal-subsidy" replace />} />
         <Route path="/zentao-task-test" element={<ZentaoTaskTestPage />} />
       </Routes>
     </MainLayout>

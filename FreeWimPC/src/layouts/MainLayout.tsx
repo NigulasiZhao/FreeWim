@@ -29,7 +29,6 @@ const menuItems = [
   { id: 'week-overtime', label: '周末加班统计', icon: Calendar, path: '/week-overtime' },
   { id: 'zhengzhou-punch-card', label: '郑州打卡查询', icon: MapPin, path: '/punch-card' },
   { id: 'meal-subsidy', label: '餐补查询', icon: Utensils, path: '/meal-subsidy' },
-  { id: 'meal-subsidy-overview', label: '餐补总览', icon: Utensils, path: '/meal-subsidy-overview' },
   { id: 'zentao-task-test', label: '工单提测', icon: TestTube, path: '/zentao-task-test' },
 ]
 
