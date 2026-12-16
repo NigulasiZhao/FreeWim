@@ -535,6 +535,48 @@ $$;
                 ";
             _dbConnection.Execute(createTableSql);
         }
+        if (!existingTables.Contains("zentaotaskcontractinfo"))
+        {
+            var createTableSql = @"
+                CREATE TABLE public.zentaotaskcontractinfo (
+                    id                  varchar(50) NOT NULL,
+                    zentao_task_id      integer,
+                    contract_id         varchar(500) NULL,
+                    contract_unit       varchar(500) NULL,
+                    project_name        varchar(500) NULL,
+                    cus_id              varchar(500) NULL,
+                    order_no            varchar(500) NULL,
+                    pms_project_name    varchar(500) NULL,                           
+                    work_content        varchar(1000) NULL,
+                    created_at          timestamptz NOT NULL DEFAULT now(),
+                    updated_at          timestamptz NOT NULL DEFAULT now()
+                );
+                COMMENT ON TABLE public.zentaotaskcontractinfo IS '禅道任务合同关联信息表';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.id IS '主键 ID（如 GUID）';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.zentao_task_id IS '禅道任务 ID';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.contract_id IS '合同 ID';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.contract_unit IS '合同单位';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.project_name IS '项目名称';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.cus_id IS '客户 ID';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.order_no IS '订单编号';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.pms_project_name IS 'PMS 项目名称';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.work_content IS '工作内容';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.created_at IS '创建时间';
+                COMMENT ON COLUMN public.zentaotaskcontractinfo.updated_at IS '更新时间';
+                ";
+            _dbConnection.Execute(createTableSql);
+        }
+        _dbConnection.Execute(@"do $$
+									BEGIN
+									IF (select count(*) from  information_schema.columns where table_name = 'zentaotask' and table_schema = 'public' and column_name = 'ispriority' ) = 0
+									THEN
+									   ALTER TABLE zentaotask ADD ispriority integer NULL;
+									   COMMENT ON COLUMN zentaotask.ispriority IS '是否优先';
+									END IF;
+									END;
+$$;
+--GO
+");
         _dbConnection.Dispose();
     }
 

@@ -1,35 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
-import { Clock, History, CalendarCheck, CheckCircle, ArrowUp, ArrowDown, AlertCircle } from 'lucide-react'
+import { Clock, History, CalendarCheck, CheckCircle, ArrowUp, ArrowDown } from 'lucide-react'
 import * as echarts from 'echarts'
 import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { cancelOverTimeWork, restoreOverTimeWork } from '@/api/overtime'
 import { cn, formatNumber } from '@/lib/utils'
 import { GitHubCalendar } from '@/components/ui/GitHubCalendar'
-
-// 简单Toast提示组件
-function Toast({ message, type, onClose }: { message: string; type: 'success' | 'error'; onClose: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onClose, 2000)
-    return () => clearTimeout(t)
-  }, [onClose])
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 ${
-        type === 'success'
-          ? 'bg-green-500 text-white'
-          : 'bg-red-500 text-white'
-      }`}
-    >
-      {type === 'success' ? <CheckCircle className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
-      <span className="font-medium">{message}</span>
-    </motion.div>
-  )
-}
 
 interface BoardData {
   header: {
@@ -76,21 +50,11 @@ interface BoardData {
     lastYear: number[]
   }
   punchHeatmap: [string, number][]
-  overTimeRecord: {
-    date: string
-    contractunit: string
-    start: string
-    end: string
-    duration: number
-    status: string
-  }[]
 }
 
 export function DashboardPage() {
   const [data, setData] = useState<BoardData | null>(null)
   const [loading, setLoading] = useState(true)
-  const [cancelingIndex, setCancelingIndex] = useState<number | null>(null)
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const monthlyChartRef = useRef<HTMLDivElement>(null)
   const sixMonthsChartRef = useRef<HTMLDivElement>(null)
   const checkInOutChartRef = useRef<HTMLDivElement>(null)
@@ -436,46 +400,6 @@ export function DashboardPage() {
     scatterChartInst.current?.resize()
   }
 
-  const handleCancel = async () => {
-    if (cancelingIndex !== null) return
-    setCancelingIndex(0)
-    try {
-      const res: any = await cancelOverTimeWork()
-      // 返回 {"rowsCount":1} 表示成功
-      if (res && res.rowsCount >= 0) {
-        setToast({ message: '取消成功', type: 'success' })
-        fetchData()
-      } else {
-        setToast({ message: '取消失败', type: 'error' })
-      }
-    } catch (e) {
-      console.error('取消失败:', e)
-      setToast({ message: '取消失败', type: 'error' })
-    } finally {
-      setCancelingIndex(null)
-    }
-  }
-
-  const handleRestore = async () => {
-    if (cancelingIndex !== null) return
-    setCancelingIndex(0)
-    try {
-      const res: any = await restoreOverTimeWork()
-      // 返回 {"rowsCount":1,"overStartTime":"17:30",...} 表示成功
-      if (res && res.rowsCount >= 0) {
-        setToast({ message: '恢复成功', type: 'success' })
-        fetchData()
-      } else {
-        setToast({ message: '恢复失败', type: 'error' })
-      }
-    } catch (e) {
-      console.error('恢复失败:', e)
-      setToast({ message: '恢复失败', type: 'error' })
-    } finally {
-      setCancelingIndex(null)
-    }
-  }
-
   useEffect(() => {
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
@@ -499,7 +423,6 @@ export function DashboardPage() {
 
   return (
     <>
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
       <div className="h-full overflow-auto px-24 py-4 space-y-4">
       {/* 统计卡片 - 一行四个 */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -648,72 +571,6 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      {/* 加班记录 - 独立区块 */}
-      <Card className="overflow-hidden dark:bg-gray-800/50">
-        <h3 className="text-xl font-bold px-6 py-4 border-b border-border/20 dark:border-gray-700">加班申请记录</h3>
-        {/* Table Header */}
-        <div className="grid grid-cols-7 gap-4 px-6 py-3 text-xs font-medium text-muted-foreground/70 uppercase tracking-wide bg-muted/15 dark:bg-gray-900/50 border-b border-border/20 dark:border-gray-700">
-          <div className="dark:text-gray-300">日期</div>
-          <div className="dark:text-gray-300">所属项目</div>
-          <div className="dark:text-gray-300">开始时间</div>
-          <div className="dark:text-gray-300">结束时间</div>
-          <div className="text-center dark:text-gray-300">时长(h)</div>
-          <div className="text-center dark:text-gray-300">状态</div>
-          <div className="text-center dark:text-gray-300">操作</div>
-        </div>
-        {/* Table Rows */}
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={{
-            visible: { transition: { staggerChildren: 0.05 } }
-          }}
-        >
-          {data.overTimeRecord.map((record, index) => (
-            <motion.div
-              key={index}
-              variants={{
-                hidden: { opacity: 0, y: 10 },
-                visible: { opacity: 1, y: 0 }
-              }}
-              className={`grid grid-cols-7 gap-4 px-6 py-3 hover:bg-muted/30 dark:hover:bg-gray-700/50 transition-colors ${
-                index < data.overTimeRecord.length - 1 ? 'border-b border-border/20 dark:border-gray-700' : ''
-              }`}
-            >
-              <div className="font-mono text-sm flex items-center dark:text-gray-200">{record.date}</div>
-              <div className="flex items-center truncate dark:text-gray-300">{record.contractunit || '-'}</div>
-              <div className="font-mono text-sm flex items-center dark:text-gray-300">{record.start || '-'}</div>
-              <div className="font-mono text-sm flex items-center dark:text-gray-300">{record.end || '-'}</div>
-              <div className="text-center font-mono font-medium flex items-center justify-center dark:text-gray-200">
-                {record.duration || 0}
-              </div>
-              <div className="flex items-center justify-center">
-                <span className={`px-2 py-1 rounded-lg text-xs font-medium border ${
-                  record.status === '已申请'
-                    ? 'bg-green-50 text-green-600 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800/30'
-                    : record.status === '待申请'
-                    ? 'bg-yellow-50 text-yellow-600 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800/30'
-                    : 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-900/20 dark:text-gray-400 dark:border-gray-800/30'
-                }`}>
-                  {record.status}
-                </span>
-              </div>
-              <div className="flex items-center justify-center gap-2">
-                {record.status === '待申请' && (
-                  <Button variant="destructive" size="sm" className="h-7 text-xs" onClick={handleCancel} disabled={cancelingIndex !== null}>
-                    {cancelingIndex !== null ? '取消中...' : '取消'}
-                  </Button>
-                )}
-                {record.status === '未申请' && record.date === new Date().toISOString().slice(0, 10) && (
-                  <Button size="sm" className="h-7 text-xs" onClick={handleRestore} disabled={cancelingIndex !== null}>
-                    恢复
-                  </Button>
-                )}
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-      </Card>
     </div>
     </>
   )

@@ -9,4 +9,6 @@ public class ProjectInfo
     public string? order_no { get; set; }
 
     public string? pmsprojectname { get; set; }
+
+    public string? WorkContent { get; set; }
 }

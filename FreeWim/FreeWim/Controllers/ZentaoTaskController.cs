@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using Dapper;
 using FreeWim.Models.PmisAndZentao;
+using FreeWim.Models.PmisAndZentao.Dto;
 using FreeWim.Utils;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.AI;
@@ -248,5 +249,217 @@ public class ZentaoTaskController(IConfiguration configuration, IChatClient chat
         var fileBytes = ExcelHelper.ExportZentaoTaskTestToExcel(data);
         var fileName = $"工单提测_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
         return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+    }
+
+    /// <summary>
+    /// 查询禅道任务加班申请列表（含合同信息与申请状态，分页）
+    /// </summary>
+    /// <param name="startDate">开始日期（按 eststarted 过滤，可选）</param>
+    /// <param name="endDate">截止日期（按 eststarted 过滤，可选）</param>
+    /// <param name="index">页码，从 1 开始</param>
+    /// <param name="size">每页条数，默认 30</param>
+    /// <returns>任务列表，按开始日期倒序</returns>
+    [Tags("禅道任务")]
+    [EndpointSummary("查询禅道任务加班申请列表（分页）")]
+    [HttpGet]
+    public async Task<List<ZentaoTaskApplyDto>> QueryOvertimeApplyTasks(DateTime? startDate = null, DateTime? endDate = null, int index = 1, int size = 30)
+    {
+        using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
+
+        if (index < 1) index = 1;
+        if (size < 1) size = 30;
+
+        var conditions = new List<string>();
+        var parameters = new DynamicParameters();
+        if (startDate.HasValue)
+        {
+            conditions.Add("zn.eststarted >= @StartDate");
+            parameters.Add("StartDate", startDate.Value.Date);
+        }
+        if (endDate.HasValue)
+        {
+            conditions.Add("zn.eststarted < @EndDate");
+            parameters.Add("EndDate", endDate.Value.Date.AddDays(1));
+        }
+        parameters.Add("Limit", size);
+        parameters.Add("Offset", (index - 1) * size);
+
+        var whereClause = conditions.Count > 0 ? $"WHERE {string.Join(" AND ", conditions)}" : string.Empty;
+
+        var sql = $"""
+            SELECT zn.id, --禅道任务ID
+                   zn.taskname, --任务名称
+                   zn.estimate, --预估工时
+                   zn.timeleft, --剩余工时
+                   zn.taskstatus, --任务状态
+                   to_char(zn.eststarted, 'yyyy-MM-dd') AS eststarted, --开始日期
+                   to_char(zn.deadline, 'yyyy-MM-dd') AS deadline, --截止日期
+                   zn.taskdesc, --任务说明
+                   zn.target, --衡量目标
+                   zn.planfinishact, --计划完成成果
+                   zn.realjob, --实际从事工作与成果
+                   zn.ispriority, --是否优先申请加班
+                   zn2.id AS zentaotaskcontractinfoid, --子表，加班申请所用项目信息
+                   zn2.contract_id AS contractid, --合同 ID
+                   zn2.contract_unit AS contractunit, --合同单位
+                   zn2.project_name AS projectname, --项目名称
+                   zn2.cus_id AS cusid, --客户 ID
+                   zn2.order_no AS orderno, --订单编号
+                   zn2.pms_project_name AS pmsprojectname, --PMS 项目名称
+                   zn2.work_content AS workcontent, --工作内容
+                   CASE WHEN EXISTS (
+                       SELECT 1
+                       FROM public.overtimerecord ov
+                       WHERE ov.work_date = to_char(zn.eststarted, 'yyyy-MM-dd')
+                         AND ov.plan_start_time IS NOT NULL
+                   ) THEN '已申请'
+                        WHEN EXISTS (
+                       SELECT 1
+                       FROM public.overtimerecord ov
+                       WHERE ov.work_date = to_char(zn.eststarted, 'yyyy-MM-dd')
+                   ) THEN '已取消'
+                        ELSE '未申请' END AS applicationstatus
+            FROM public.zentaotask zn
+                LEFT JOIN public.zentaotaskcontractinfo zn2 ON zn.id = zn2.zentao_task_id
+            {whereClause}
+            ORDER BY zn.eststarted DESC
+            LIMIT @Limit OFFSET @Offset
+            """;
+
+        var result = await dbConnection.QueryAsync<ZentaoTaskApplyDto>(sql, parameters);
+
+        return result.ToList();
+    }
+
+    /// <summary>
+    /// 更新禅道任务是否优先申请加班（同一日期仅允许一条为 1）
+    /// </summary>
+    /// <param name="input">任务ID与优先标记</param>
+    /// <returns>更新结果</returns>
+    [Tags("禅道任务")]
+    [EndpointSummary("更新禅道任务是否优先申请加班")]
+    [HttpPost]
+    public async Task<object> UpdateIsPriority([FromBody] UpdateIsPriorityInput input)
+    {
+        using var dbConnection = new NpgsqlConnection(configuration["Connection"]);
+        dbConnection.Open();
+        using var transaction = dbConnection.BeginTransaction();
+
+        try
+        {
+            if (input.IsPriority == 1)
+            {
+                // 同一日期只能有一条数据的 ispriority 为 1
+                const string clearSql = """
+                    UPDATE public.zentaotask
+                    SET ispriority = 0
+                    WHERE ispriority = 1
+                      AND id <> @Id
+                      AND eststarted = (SELECT eststarted FROM public.zentaotask WHERE id = @Id)
+                    """;
+                await dbConnection.ExecuteAsync(clearSql, new { input.Id }, transaction);
+            }
+
+            const string updateSql = """
+                UPDATE public.zentaotask
+                SET ispriority = @IsPriority
+                WHERE id = @Id
+                """;
+            var rows = await dbConnection.ExecuteAsync(updateSql, new { input.Id, input.IsPriority }, transaction);
+
+            await transaction.CommitAsync();
+
+            return rows == 0
+                ? new { success = false, message = "禅道任务不存在" }
+                : new { success = true, message = "保存成功" };
+        }
+        catch (Exception ex)
+        {
+            await transaction.RollbackAsync();
+            return new { success = false, message = $"保存失败: {ex.Message}" };
+        }
+    }
+
+    /// <summary>
+    /// 更新禅道任务工作内容（仅未申请加班时可修改）
+    /// </summary>
+    /// <param name="input">子表ID与工作内容</param>
+    /// <returns>更新结果</returns>
+    [Tags("禅道任务")]
+    [EndpointSummary("更新禅道任务工作内容")]
+    [HttpPost]
+    public async Task<object> UpdateWorkContent([FromBody] UpdateWorkContentInput input)
+    {
+        if (string.IsNullOrWhiteSpace(input.Id))
+        {
+            return new { success = false, message = "缺少项目信息ID" };
+        }
+
+        using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
+
+        const string existSql = """
+            SELECT COUNT(1) FROM public.zentaotaskcontractinfo WHERE id = @Id
+            """;
+        var exists = await dbConnection.ExecuteScalarAsync<int>(existSql, new { input.Id });
+        if (exists == 0)
+        {
+            return new { success = false, message = "项目信息不存在" };
+        }
+
+        // 已申请加班的任务不允许修改工作内容
+        const string appliedSql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM public.zentaotaskcontractinfo zn2
+                    INNER JOIN public.zentaotask zn ON zn.id = zn2.zentao_task_id
+                WHERE zn2.id = @Id
+                  AND EXISTS (
+                      SELECT 1
+                      FROM public.overtimerecord ov
+                      WHERE ov.work_date = to_char(zn.eststarted, 'yyyy-MM-dd')
+                        AND ov.plan_start_time IS NOT NULL
+                  )
+            )
+            """;
+        var applied = await dbConnection.ExecuteScalarAsync<bool>(appliedSql, new { input.Id });
+        if (applied)
+        {
+            return new { success = false, message = "该任务已申请加班，不能修改工作内容" };
+        }
+
+        const string updateSql = """
+            UPDATE public.zentaotaskcontractinfo
+            SET work_content = @WorkContent,
+                updated_at = now()
+            WHERE id = @Id
+            """;
+        await dbConnection.ExecuteAsync(updateSql, new { input.Id, input.WorkContent });
+
+        return new { success = true, message = "保存成功" };
+    }
+
+    /// <summary>
+    /// 更新禅道任务衡量目标/计划完成成果/实际从事工作与成果
+    /// </summary>
+    /// <param name="input">任务ID与三个内容字段</param>
+    /// <returns>更新结果</returns>
+    [Tags("禅道任务")]
+    [EndpointSummary("更新禅道任务衡量目标/计划完成成果/实际从事工作")]
+    [HttpPost]
+    public async Task<object> UpdateTaskContent([FromBody] UpdateTaskContentInput input)
+    {
+        using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
+        const string updateSql = """
+            UPDATE public.zentaotask
+            SET target = @Target,
+                planfinishact = @PlanFinishAct,
+                realjob = @RealJob
+            WHERE id = @Id
+            """;
+        var rows = await dbConnection.ExecuteAsync(updateSql, new { input.Id, input.Target, input.PlanFinishAct, input.RealJob });
+
+        return rows == 0
+            ? new { success = false, message = "禅道任务不存在" }
+            : new { success = true, message = "保存成功" };
     }
 }

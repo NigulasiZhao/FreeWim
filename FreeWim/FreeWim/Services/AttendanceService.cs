@@ -610,16 +610,17 @@ public class AttendanceService(
     /// <summary>
     /// 取消加班
     /// </summary>
-    /// <param name="input">输入参数</param>
+    /// <param name="workDate">加班日期（默认当天）</param>
     /// <returns>受影响行数</returns>
     [McpServerTool(Name = "CancelOverTimeWork")]
     [Description("取消加班申请")]
-    public int CancelOverTimeWork()
+    public int CancelOverTimeWork(DateTime? workDate = null)
     {
+        var date = (workDate ?? DateTime.Now).ToString("yyyy-MM-dd");
         var rowsCount = 0;
         using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
         var cancelCount = dbConnection
-            .Query<int>($@"SELECT COUNT(0) FROM public.overtimerecord WHERE work_date = '{DateTime.Now:yyyy-MM-dd}';")
+            .Query<int>($@"SELECT COUNT(0) FROM public.overtimerecord WHERE work_date = '{date}';")
             .FirstOrDefault();
         if (cancelCount == 0)
             rowsCount = dbConnection.Execute($@"insert
@@ -627,32 +628,33 @@ public class AttendanceService(
                                                 public.overtimerecord
                                             (id,
                                                 work_date,contract_unit)
-                                            values('{Guid.NewGuid()}', '{DateTime.Now:yyyy-MM-dd}','');");
+                                            values('{Guid.NewGuid()}', '{date}','');");
         return rowsCount;
     }
 
     /// <summary>
     /// 恢复加班
     /// </summary>
-    /// <param name="input">输入参数</param>
+    /// <param name="workDate">加班日期（默认当天）</param>
     /// <returns>恢复结果</returns>
     [McpServerTool(Name = "RestoreOverTimeWork")]
     [Description("恢复加班申请")]
-    public object RestoreOverTimeWork()
+    public object RestoreOverTimeWork(DateTime? workDate = null)
     {
+        var date = (workDate ?? DateTime.Now).ToString("yyyy-MM-dd");
         var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
         using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
         var rowsCount = dbConnection.Execute($@"DELETE FROM
                                                 public.overtimerecord
-                                            WHERE work_date = '{DateTime.Now:yyyy-MM-dd}';");
+                                            WHERE work_date = '{date}';");
 
         return new
         {
             rowsCount,
             pmisInfo.OverStartTime,
             pmisInfo.OverEndTime,
-            TotalHours = (DateTime.Parse(DateTime.Now.ToString("yyyy-MM-dd") + " " + pmisInfo.OverEndTime) -
-                          DateTime.Parse(DateTime.Now.ToString("yyyy-MM-dd") + " " + pmisInfo.OverStartTime))
+            TotalHours = (DateTime.Parse(date + " " + pmisInfo.OverEndTime) -
+                          DateTime.Parse(date + " " + pmisInfo.OverStartTime))
                 .TotalHours
                 .ToString() + "h"
         };

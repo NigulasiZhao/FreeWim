@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Unicode;
 using Dapper;
 using FreeWim.Models.PmisAndZentao;
+using FreeWim.Models.PmisAndZentao.Dto;
 using FreeWim.Utils;
 using Microsoft.Extensions.AI;
 using Newtonsoft.Json;
@@ -13,7 +14,7 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 
 namespace FreeWim.Services;
 
-public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> logger, PushMessageService pushMessageService, IChatClient chatClient)
+public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> logger, PushMessageService pushMessageService, IChatClient chatClient, PmisService pmisService)
 {
     /// <summary>
     /// 获取禅道token
@@ -278,8 +279,24 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
             var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
             using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
             var taskList = dbConnection
-                .Query<(int id, string taskname, string taskdesc)>(
-                    "select id,taskname,taskdesc from public.zentaotask where to_char(eststarted,'yyyy-MM-dd') = to_char(now(),'yyyy-MM-dd') and (target is null or planfinishact is  null or realjob is  null)")
+                .Query<CommitOvertimeWorkOutput>(
+                    $@"SELECT a.id,
+                              a.project,
+                              a.taskname,
+                              a.taskdesc,
+                              a.projectcode,
+                              a.eststarted,
+                              a.ExecutionName,
+                              a.projectname,
+                              a.target,
+                              a.planfinishact,
+                              a.realjob,
+                              zn.zentao_task_id
+                       FROM public.zentaotask a
+                           LEFT JOIN public.zentaotaskcontractinfo zn ON a.id = zn.zentao_task_id
+                       WHERE a.eststarted >= '{DateTime.Now:yyyy-MM-dd} 00:00:00'
+                             AND (target IS NULL OR planfinishact IS NULL OR realjob IS NULL OR zn.zentao_task_id IS NULL)
+                       ORDER BY a.eststarted ASC, a.estimate ASC")
                 .ToList();
             var chatOptions = new ChatOptions { Tools = [] };
             foreach (var task in taskList)
@@ -287,7 +304,7 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
                 var chatHistory = new List<ChatMessage>
                 {
                     new(ChatRole.System, pmisInfo.DailyWorkPrompt),
-                    new(ChatRole.User, "任务内容：" + task.taskname + ":" + task.taskdesc)
+                    new(ChatRole.User, "任务内容：" + task.TaskName + ":" + task.TaskDesc)
                 };
                 var res = chatClient.GetResponseAsync(chatHistory, chatOptions).Result;
                 if (string.IsNullOrWhiteSpace(res?.Text)) return;
@@ -297,13 +314,44 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
                     target = taskContent?.target.ToString(),
                     planfinishact = taskContent?.planFinishAct.ToString(),
                     realjob = taskContent?.realJob.ToString(),
-                    id = (int)task.id
+                    id = Convert.ToInt32(task.Id)
                 };
                 dbConnection.Execute(
                     $@"UPDATE public.zentaotask SET target= @target,
                                                         planfinishact= @planfinishact,
                                                         realjob= @realJob where id = @id", parameters);
-
+                ProjectInfo projectInfo = GetProjectContractInfo(task);
+                if (string.IsNullOrEmpty(projectInfo.project_name) || string.IsNullOrEmpty(projectInfo.WorkContent)) continue;
+                dbConnection.Execute(
+                    $@"INSERT INTO public.zentaotaskcontractinfo (id,
+                                      zentao_task_id,
+                                      contract_id,
+                                      contract_unit,
+                                      project_name,
+                                      cus_id,
+                                      order_no,
+                                      pms_project_name,
+                                      work_content)
+                                    VALUES (@id,
+                                            @zentao_task_id,
+                                            @contract_id,
+                                            @contract_unit,
+                                            @project_name,
+                                            @cus_id,
+                                            @order_no,
+                                            @pms_project_name,
+                                            @work_content)", new
+                    {
+                        id = Guid.NewGuid().ToString(),
+                        zentao_task_id = Convert.ToInt32(task.Id),
+                        contract_id = projectInfo.contract_id,
+                        contract_unit = projectInfo.contract_unit,
+                        project_name = projectInfo.project_name,
+                        cus_id = projectInfo.cus_id,
+                        order_no = projectInfo.order_no,
+                        pms_project_name = projectInfo.pmsprojectname,
+                        work_content = projectInfo.WorkContent
+                    });
                 string target = taskContent?.target.ToString() ?? "";
                 string planFinishAct = taskContent?.planFinishAct.ToString() ?? "";
                 string realJob = taskContent?.realJob.ToString() ?? "";
@@ -319,6 +367,59 @@ public class ZentaoService(IConfiguration configuration, ILogger<ZentaoService> 
         }
     }
 
+    public ProjectInfo GetProjectContractInfo(CommitOvertimeWorkOutput input)
+    {
+        var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>();
+        var projectInfo = new ProjectInfo();
+        if (input.Project == null || input.Id == null || string.IsNullOrEmpty(input.ProjectCode)) return projectInfo;
+        //if (string.IsNullOrEmpty(zentaoInfo.ProjectCode)) continue;
+        if (input.ProjectCode == "GIS-Product")
+            projectInfo = new ProjectInfo
+            {
+                contract_id = "",
+                contract_unit = "",
+                project_name = "GIS外业管理系统"
+            };
+        else
+            projectInfo = pmisService.GetProjectInfo(input.ProjectCode);
+
+        if (string.IsNullOrEmpty(projectInfo.project_name))
+        {
+            pushMessageService.Push("加班内容完善失败", "未在PMIS系统中查询到项目信息", PushMessageService.PushIcon.Alert);
+            return projectInfo;
+        }
+
+        var chatOptions = new ChatOptions { Tools = [] };
+        var chatHistory = new List<ChatMessage>
+                {
+                    new(ChatRole.System, pmisInfo!.DailyPrompt.Replace("AAA", input.TaskDesc)),
+                };
+        var res = chatClient.GetResponseAsync(chatHistory, chatOptions).Result;
+        if (string.IsNullOrWhiteSpace(res?.Text)) return projectInfo;
+        if (projectInfo.project_name == "GIS外业管理系统")
+        {
+            projectInfo.WorkContent = DateTime.Now.Year.ToString() + "年度计划-" + res.Text;
+        }
+        else
+        {
+            var ProjectNamechatHistory = new List<ChatMessage>
+                    {
+                        new(ChatRole.System, "根据以下几个字段：executionname、projectname、contract_unit、pmsprojectname提取出来真正的简短项目名称，格式为“地域名称+项目”，例如：池州项目、怀化项目，平顶山项目，直接输出结果，不要要任何其他表述。"),
+                        new(ChatRole.User, "executionname：" + input.ExecutionName + "，projectname：" + input.ProjectName+ "，contract_unit：" + projectInfo.contract_unit + "，pmsprojectname：" + projectInfo.pmsprojectname)
+                    };
+            var ProjectNameRes = chatClient.GetResponseAsync(ProjectNamechatHistory, chatOptions).Result;
+            if (!string.IsNullOrWhiteSpace(ProjectNameRes?.Text))
+            {
+                projectInfo.WorkContent = ProjectNameRes.Text + "-" + res.Text;
+            }
+            else
+            {
+                pushMessageService.Push("加班内容完善失败", "项目名称获取失败", PushMessageService.PushIcon.Alert);
+                return projectInfo;
+            }
+        }
+        return projectInfo;
+    }
     /// <summary>
     /// 安全解析日期，空字符串/null返回null
     /// </summary>

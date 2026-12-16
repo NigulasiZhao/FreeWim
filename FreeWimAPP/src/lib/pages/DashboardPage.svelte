@@ -10,16 +10,6 @@
   // --- State ---
   let loading = $state(true);
   let data = $state(null);
-  let toastMessage = $state('');
-  let toastType = $state('success');
-  let toastTimer = null;
-
-  function showToast(message, type = 'success') {
-    toastMessage = message;
-    toastType = type;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toastMessage = ''; }, 3000);
-  }
 
   // Chart containers
   let monthTrendContainer = $state(null);
@@ -270,53 +260,6 @@
     });
   }
 
-  // --- Toggle Overtime ---
-  async function toggleOvertime(item, action) {
-    const endpoint = action === 0
-      ? '/api/AttendanceRecord/CancelOverTimeWork'
-      : '/api/AttendanceRecord/RestoreOverTimeWork';
-
-    const payload = {
-      date: item.date,
-      contractunit: item.contractunit || '',
-      start: item.start || '',
-      end: item.end || '',
-      duration: item.duration || 0,
-      status: item.status
-    };
-
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) throw new Error('请求失败');
-      const result = await response.json();
-
-      if (action === 0) {
-        item.status = '未申请';
-        item.contractunit = '';
-        item.start = '';
-        item.end = '';
-        item.duration = 0;
-        showToast('已取消申请');
-      } else {
-        item.status = '待申请';
-        item.contractunit = '待定';
-        item.start = result.overStartTime || '';
-        item.end = result.overEndTime || '';
-        item.duration = result.totalHours || 0;
-        showToast('已恢复申请');
-      }
-      data = { ...data };
-    } catch (err) {
-      console.error('操作失败:', err);
-      showToast('操作失败', 'error');
-    }
-  }
-
   // --- Formatters ---
   function formatNumber(val, decimals = 1) {
     if (val == null) return '--';
@@ -331,15 +274,6 @@
   function getTrendIcon(current, previous) {
     if (current >= previous) return { icon: '↑', color: '#10B981' };
     return { icon: '↓', color: '#EF4444' };
-  }
-
-  function getStatusBadge(status) {
-    const map = {
-      '已申请': { text: '已申请', class: 'bg-emerald-100 text-emerald-700' },
-      '待申请': { text: '待申请', class: 'bg-amber-100 text-amber-700' },
-      '未申请': { text: '未申请', class: 'bg-slate-100 text-slate-600' },
-    };
-    return map[status] || { text: status, class: 'bg-slate-100 text-slate-600' };
   }
 
   // --- Init ---
@@ -366,18 +300,6 @@
   Main Layout
 ============================================================ -->
 <div class="app-shell">
-  <!-- Toast -->
-  {#if toastMessage}
-    <div class="toast toast-{toastType}">
-      {#if toastType === 'success'}
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-      {:else}
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      {/if}
-      <span>{toastMessage}</span>
-    </div>
-  {/if}
-
   <!-- Header -->
   <header class="app-header">
     <div class="header-inner">
@@ -514,51 +436,6 @@
       <div class="card">
         <h3 class="card-title">打卡时间趋势</h3>
         <div class="echarts-container" bind:this={checkInOutContainer}></div>
-      </div>
-
-      <!-- Overtime Records -->
-      <div class="card">
-        <h3 class="card-title">加班申请记录</h3>
-        {#if data.overTimeRecord?.length > 0}
-          <div class="record-list">
-            {#each data.overTimeRecord as item}
-              {@const badge = getStatusBadge(item.status)}
-              <div class="record-item">
-                <div class="record-header">
-                  <span class="date-text">{item.date}</span>
-                  <span class="status-badge {badge.class}">{badge.text}</span>
-                </div>
-                <div class="record-info">
-                  <div class="record-row">
-                    <span class="record-label">时长</span>
-                    <span class="record-value highlight">{item.duration || 0}h</span>
-                  </div>
-                  <div class="record-row">
-                    <span class="record-label">时间</span>
-                    <span class="record-value font-mono">{item.start || '--'} - {item.end || '--'}</span>
-                  </div>
-                  {#if item.contractunit}
-                    <div class="record-row">
-                      <span class="record-label">项目</span>
-                      <span class="record-value">{item.contractunit}</span>
-                    </div>
-                  {/if}
-                </div>
-                <div class="record-actions">
-                  {#if item.status === '待申请'}
-                    <button class="action-btn danger" onclick={() => toggleOvertime(item, 0)}>取消申请</button>
-                  {:else if item.status === '未申请' && item.date === new Date().toISOString().slice(0, 10)}
-                    <button class="action-btn primary" onclick={() => toggleOvertime(item, 1)}>恢复申请</button>
-                  {/if}
-                </div>
-              </div>
-            {/each}
-          </div>
-        {:else}
-          <div class="empty-state-small">
-            <p>暂无加班申请记录</p>
-          </div>
-        {/if}
       </div>
     {:else}
       <div class="empty-state">
@@ -790,82 +667,6 @@
     background: #E2E8F0;
   }
 
-  /* Record List */
-  .record-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .record-item {
-    padding: 12px;
-    background: #F8FAFC;
-    border-radius: 10px;
-  }
-
-  .record-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-
-  .date-text {
-    font-family: 'Manrope', monospace;
-    font-size: 13px;
-    font-weight: 600;
-    color: #1E293B;
-  }
-
-  .status-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 10px;
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  .bg-emerald-100 { background: #D1FAE5; }
-  .text-emerald-700 { color: #047857; }
-  .bg-amber-100 { background: #FEF3C7; }
-  .text-amber-700 { color: #B45309; }
-  .bg-slate-100 { background: #F1F5F9; }
-  .text-slate-600 { color: #475569; }
-
-  .record-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .record-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .record-label {
-    font-size: 12px;
-    color: #94A3B8;
-  }
-
-  .record-value {
-    font-size: 13px;
-    color: #475569;
-    font-weight: 500;
-  }
-
-  .record-value.highlight {
-    font-family: 'Manrope', sans-serif;
-    font-weight: 700;
-    color: #6366F1;
-  }
-
-  .record-value.font-mono {
-    font-family: 'Manrope', monospace;
-    font-size: 12px;
-  }
-
   /* Empty State */
   .empty-state {
     display: flex;
@@ -874,83 +675,6 @@
     justify-content: center;
     padding: 60px 20px;
     color: #64748B;
-  }
-
-  .empty-state-small {
-    text-align: center;
-    padding: 24px;
-    color: #94A3B8;
-    font-size: 14px;
-  }
-
-  /* Action Buttons */
-  .record-actions {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid #E2E8F0;
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .action-btn {
-    padding: 6px 14px;
-    border-radius: 6px;
-    border: none;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .action-btn.primary {
-    background: #6366F1;
-    color: white;
-  }
-
-  .action-btn.primary:hover {
-    background: #5558E3;
-  }
-
-  .action-btn.danger {
-    background: #FEE2E2;
-    color: #DC2626;
-  }
-
-  .action-btn.danger:hover {
-    background: #FECACA;
-  }
-
-  /* Toast */
-  .toast {
-    position: fixed;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 12px 20px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    z-index: 9999;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    animation: toastIn 0.25s ease;
-  }
-
-  .toast-success {
-    background: #10B981;
-    color: white;
-  }
-
-  .toast-error {
-    background: #EF4444;
-    color: white;
-  }
-
-  @keyframes toastIn {
-    from { opacity: 0; transform: translateX(-50%) translateY(-10px); }
-    to { opacity: 1; transform: translateX(-50%) translateY(0); }
   }
 
   /* Responsive */

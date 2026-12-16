@@ -16,6 +16,7 @@ import {
   Utensils,
   PieChart,
   TestTube,
+  ClipboardCheck,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -30,6 +31,7 @@ const menuItems = [
   { id: 'zhengzhou-punch-card', label: '郑州打卡查询', icon: MapPin, path: '/punch-card' },
   { id: 'meal-subsidy', label: '餐补查询', icon: Utensils, path: '/meal-subsidy' },
   { id: 'zentao-task-test', label: '工单提测', icon: TestTube, path: '/zentao-task-test' },
+  { id: 'zentao-overtime-apply', label: '禅道加班申请', icon: ClipboardCheck, path: '/zentao-overtime-apply' },
 ]
 
 interface SidebarProps {

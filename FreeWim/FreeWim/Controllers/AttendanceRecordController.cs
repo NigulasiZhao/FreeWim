@@ -101,18 +101,22 @@ public class AttendanceRecordController(
     [Tags("考勤")]
     [EndpointSummary("取消加班")]
     [HttpPost]
-    public ActionResult CancelOverTimeWork()
+    public ActionResult CancelOverTimeWork(DateTime? workDate = null)
     {
-        var rowsCount = attendanceService.CancelOverTimeWork();
+        if (workDate.HasValue && workDate.Value.Date < DateTime.Now.Date)
+            return Json(new { rowsCount = -1, message = "仅支持今天及以后的日期" });
+        var rowsCount = attendanceService.CancelOverTimeWork(workDate);
         return Json(new { rowsCount });
     }
 
     [Tags("考勤")]
     [EndpointSummary("恢复自动加班")]
     [HttpPost]
-    public ActionResult RestoreOverTimeWork()
+    public ActionResult RestoreOverTimeWork(DateTime? workDate = null)
     {
-        var result = attendanceService.RestoreOverTimeWork();
+        if (workDate.HasValue && workDate.Value.Date < DateTime.Now.Date)
+            return Json(new { rowsCount = -1, message = "仅支持今天及以后的日期" });
+        var result = attendanceService.RestoreOverTimeWork(workDate);
         return Json(result);
     }
 

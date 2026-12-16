@@ -10,6 +10,7 @@ import { WeekendOvertimePage } from '@/pages/WeekendOvertimePage'
 import { ZhengzhouPunchCardPage } from '@/pages/ZhengzhouPunchCardPage'
 import { MealSubsidyPage } from '@/pages/MealSubsidyPage'
 import { ZentaoTaskTestPage } from '@/pages/ZentaoTaskTestPage'
+import { ZentaoOvertimeApplyPage } from '@/pages/ZentaoOvertimeApplyPage'
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="/meal-subsidy" element={<MealSubsidyPage />} />
         <Route path="/meal-subsidy-overview" element={<Navigate to="/meal-subsidy" replace />} />
         <Route path="/zentao-task-test" element={<ZentaoTaskTestPage />} />
+        <Route path="/zentao-overtime-apply" element={<ZentaoOvertimeApplyPage />} />
       </Routes>
     </MainLayout>
   )

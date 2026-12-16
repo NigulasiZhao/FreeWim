@@ -1480,36 +1480,40 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
     {
         try
         {
-            var projectInfo = new ProjectInfo();
+            //var projectInfo = new ProjectInfo();
             var workStart = new TimeSpan(10, 0, 0);
             var workEnd = new TimeSpan(20, 30, 0);
             if (DateTime.Now.TimeOfDay < workStart || DateTime.Now.TimeOfDay > workEnd) return;
             var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>();
             using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
 
-            var zentaoList = dbConnection.Query<CommitOvertimeWorkOutput>($@"SELECT
-                                                                               b.checkinrule,
-                                                                               b.attendancedate,
-                                                                               CASE
-                                                                                 WHEN checkinrule = '休息' then 1
-                                                                                 else 0
-                                                                               END AS isnextdayrest,
-                                                                               a.id,
-                                                                               a.project,
-                                                                               a.taskname,
-                                                                               a.taskdesc,
-                                                                               a.projectcode,
-                                                                               a.eststarted,
-                                                                               a.ExecutionName,
-                                                                               a.projectname
-                                                                             FROM
-                                                                               public.zentaotask a
-                                                                               LEFT JOIN public.attendancerecordday b ON a.eststarted = b.attendancedate
-                                                                             WHERE
-                                                                               a.eststarted >= '{DateTime.Now:yyyy-MM-dd} 00:00:00'
-                                                                               and taskstatus = 'wait'
-                                                                             ORDER BY
-                                                                               a.eststarted asc,a.estimate asc").ToList();
+            var zentaoList = dbConnection.Query<CommitOvertimeWorkOutput>($@"SELECT DISTINCT ON (a.eststarted::date)
+                                                                                    b.checkinrule,
+                                                                                    b.attendancedate,
+                                                                                    CASE
+                                                                                        WHEN b.checkinrule = '休息' THEN 1
+                                                                                        ELSE 0
+                                                                                    END AS isnextdayrest,
+                                                                                    a.id,
+                                                                                    a.project,
+                                                                                    a.taskname,
+                                                                                    a.taskdesc,
+                                                                                    a.projectcode,
+                                                                                    a.eststarted,
+                                                                                    a.ExecutionName,
+                                                                                    a.projectname,
+                                                                                    a.isPriority,
+                                                                                    a.estimate
+                                                                                FROM public.zentaotask a
+                                                                                LEFT JOIN public.attendancerecordday b
+                                                                                    ON a.eststarted::date = b.attendancedate::date
+                                                                                WHERE a.eststarted >= '{DateTime.Now:yyyy-MM-dd} 00:00:00'
+                                                                                  AND a.taskstatus = 'wait'
+                                                                                ORDER BY
+                                                                                    a.eststarted::date ASC,
+                                                                                    CASE WHEN COALESCE(a.isPriority, 0) = 1 THEN 0 ELSE 1 END ASC,
+                                                                                    a.estimate ASC NULLS LAST,
+                                                                                    a.id ASC").ToList();
             var isDayRest = false;
             var ApplicationDate = DateTime.Now;
             foreach (var zentaoInfo in zentaoList)
@@ -1531,66 +1535,30 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                 //查询是否已提交加班申请
                 var hasOvertime = dbConnection.Query<int>($@"select count(0) from  public.overtimerecord where work_date = '{ApplicationDate:yyyy-MM-dd}'").FirstOrDefault();
                 if (hasOvertime != 0) continue;
-
-                if (zentaoInfo.Project == null || zentaoInfo.Id == null || string.IsNullOrEmpty(zentaoInfo.ProjectCode)) continue;
-                if (string.IsNullOrEmpty(zentaoInfo.ProjectCode)) continue;
-                if (zentaoInfo.ProjectCode == "GIS-Product")
-                    projectInfo = new ProjectInfo
-                    {
-                        contract_id = "",
-                        contract_unit = "",
-                        project_name = "GIS外业管理系统"
-                    };
-                else
-                    projectInfo = GetProjectInfo(zentaoInfo.ProjectCode);
-
-                if (string.IsNullOrEmpty(projectInfo.project_name))
-                {
-                    pushMessageService.Push("加班申请失败", "未在PMIS系统中查询到项目信息", PushMessageService.PushIcon.Alert);
-                    continue;
-                }
-
-                var chatOptions = new ChatOptions { Tools = [] };
-                var chatHistory = new List<ChatMessage>
-                {
-                    new(ChatRole.System, pmisInfo!.DailyPrompt.Replace("AAA", zentaoInfo.TaskDesc)),
-                    //new(ChatRole.User, "加班内容：" + zentaoInfo!.TaskName + ":" + zentaoInfo.TaskDesc)
-                };
-                var res = chatClient.GetResponseAsync(chatHistory, chatOptions).Result;
-                if (string.IsNullOrWhiteSpace(res?.Text)) continue;
-                string workContent = string.Empty;
-                if (projectInfo.project_name == "GIS外业管理系统")
-                {
-                    workContent = DateTime.Now.Year.ToString() + "年度计划" + res.Text;
-                }
-                else
-                {
-                    var ProjectNamechatHistory = new List<ChatMessage>
-                    {
-                        new(ChatRole.System, "根据以下几个字段：executionname、projectname、contract_unit、pmsprojectname提取出来真正的简短项目名称，格式为“地域名称+项目”，例如：池州项目、怀化项目，平顶山项目，直接输出结果，不要要任何其他表述。"),
-                        new(ChatRole.User, "executionname：" + zentaoInfo.ExecutionName + "，projectname：" + zentaoInfo.ProjectName+ "，contract_unit：" + projectInfo.contract_unit + "，pmsprojectname：" + projectInfo.pmsprojectname)
-                    };
-                    var ProjectNameRes = chatClient.GetResponseAsync(ProjectNamechatHistory, chatOptions).Result;
-                    if (!string.IsNullOrWhiteSpace(ProjectNameRes?.Text))
-                    {
-                        workContent = ProjectNameRes.Text + "-" + res.Text;
-                    }
-                    else
-                    {
-                        pushMessageService.Push("加班申请失败", "项目名称获取失败", PushMessageService.PushIcon.Alert);
-                        continue;
-                    }
-                }
-                if (string.IsNullOrEmpty(workContent)) continue;
-                var insertId = OvertimeWork_Insert(projectInfo, zentaoInfo.Id.ToString(), workContent, isDayRest, ApplicationDate);
+                #region 加班合同号，加班理由生成
+                var projectInfo = dbConnection
+                        .Query<ProjectInfo>($@"SELECT 
+                                               contract_id,
+                                               contract_unit,
+                                               project_name,
+                                               cus_id,
+                                               order_no,
+                                               pms_project_name as pmsprojectname,
+                                               work_content as WorkContent
+                                        FROM public.zentaotaskcontractinfo where zentao_task_id = {zentaoInfo.Id}")
+                        .FirstOrDefault();
+                if (projectInfo == null) continue;
+                #endregion
+                if (string.IsNullOrEmpty(projectInfo.WorkContent)) continue;
+                var insertId = OvertimeWork_Insert(projectInfo, zentaoInfo.Id.ToString(), projectInfo.WorkContent, isDayRest, ApplicationDate);
                 if (string.IsNullOrEmpty(insertId)) continue;
-                var processId = OvertimeWork_CreateOrder(projectInfo, insertId, zentaoInfo.Id.ToString(), workContent, isDayRest, ApplicationDate);
+                var processId = OvertimeWork_CreateOrder(projectInfo, insertId, zentaoInfo.Id.ToString(), projectInfo.WorkContent, isDayRest, ApplicationDate);
                 if (!string.IsNullOrEmpty(processId))
                 {
-                    var updateResult = OvertimeWork_Update(projectInfo, insertId, zentaoInfo.Id.ToString(), processId, workContent, isDayRest, ApplicationDate);
+                    var updateResult = OvertimeWork_Update(projectInfo, insertId, zentaoInfo.Id.ToString(), processId, projectInfo.WorkContent, isDayRest, ApplicationDate);
                     if (updateResult["Response"] != null)
                     {
-                        pushMessageService.Push("加班申请", ApplicationDate.ToString("yyyy-MM-dd") + " 加班申请已提交\n加班事由：" + workContent, PushMessageService.PushIcon.OverTime);
+                        pushMessageService.Push("加班申请", ApplicationDate.ToString("yyyy-MM-dd") + " 加班申请已提交\n加班事由：" + projectInfo.WorkContent, PushMessageService.PushIcon.OverTime);
                         dbConnection.Execute($@"
                                       insert
                                       	into
@@ -1615,6 +1583,10 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
                                       '{ApplicationDate.ToString("yyyy-MM-dd")}',
                                       '{updateResult["Response"]?["subject_matter"]}',
                                       '{updateResult["Response"]?["id"]}');");
+                        dbConnection.Execute($@"
+                                      UPDATE public.zentaotask
+                                                SET isPriority = 2
+                                                WHERE id = {zentaoInfo.Id};");
                     }
                 }
             }

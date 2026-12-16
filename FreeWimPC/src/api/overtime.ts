@@ -49,17 +49,24 @@ export async function getBpmInstanceHistory(id: string, formHtmlId: string) {
   }>>('/api/PmisAndZentao/GetBpmInstanceHistory', { id, formHtmlId })
 }
 
-// 取消加班自动申请（无参数，直接取消当天）
-export async function cancelOverTimeWork() {
-  return api.post<{ rowsCount: number }>('/api/AttendanceRecord/CancelOverTimeWork')
+// 取消加班自动申请（workDate 为空时默认当天）
+export async function cancelOverTimeWork(workDate?: string) {
+  const url = workDate
+    ? `/api/AttendanceRecord/CancelOverTimeWork?workDate=${workDate}`
+    : '/api/AttendanceRecord/CancelOverTimeWork'
+  return api.post<{ rowsCount: number; message?: string }>(url)
 }
 
-// 恢复加班自动申请（无参数，直接恢复当天）
-export async function restoreOverTimeWork() {
+// 恢复加班自动申请（workDate 为空时默认当天）
+export async function restoreOverTimeWork(workDate?: string) {
+  const url = workDate
+    ? `/api/AttendanceRecord/RestoreOverTimeWork?workDate=${workDate}`
+    : '/api/AttendanceRecord/RestoreOverTimeWork'
   return api.post<{
     rowsCount: number
     overStartTime: string
     overEndTime: string
     totalHours: number
-  }>('/api/AttendanceRecord/RestoreOverTimeWork')
+    message?: string
+  }>(url)
 }

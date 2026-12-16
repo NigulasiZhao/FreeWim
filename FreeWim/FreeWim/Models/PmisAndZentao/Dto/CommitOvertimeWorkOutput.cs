@@ -18,5 +18,8 @@ namespace FreeWim.Models.PmisAndZentao.Dto
         public DateTime EstStarted { get; set; }
         public string? ExecutionName { get; set; }
         public string? ProjectName { get; set; }
+        public string? Target { get; set; }
+        public string? PlanFinishact { get; set; }
+        public string? RealJob { get; set; }
     }
 }
