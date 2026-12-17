@@ -1,59 +1,63 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react'
+import React, { useState, useCallback, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, X, FileText, Loader2, Save, Star, RefreshCw, Check } from 'lucide-react'
+import { Search, X, FileText, Loader2, Save, RefreshCw } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/radix-switch'
 import { Calendar, RangeValue } from '@/components/ui/calendar'
+import DataTable, { type DataTableColumn } from '@/components/ui/data-table'
 import { cancelOverTimeWork, restoreOverTimeWork } from '@/api/overtime'
 import {
-  queryOvertimeApplyTasks,
+  queryOvertimeApplyGroups,
   updateIsPriority,
   updateWorkContent,
   updateTaskContent,
   syncZentaoTasks,
   type ZentaoTaskApplyItem,
+  type ZentaoTaskApplyGroup,
 } from '@/api/zentao'
 
+// ============================================================
+// 按开始日期分组的任务组（外层汇总行，来自服务端聚合接口）
+// ============================================================
+type TaskGroup = ZentaoTaskApplyGroup
+
+// 状态药丸样式：与 table.txt 组件 demo 的 StatusPill 完全一致
+const TONE_STYLE = {
+  emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-400/10 dark:text-emerald-300 dark:ring-emerald-300/20',
+  amber: 'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-300/25',
+  rose: 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-400/10 dark:text-rose-300 dark:ring-rose-300/25',
+  neutral: 'bg-neutral-100 text-neutral-600 ring-neutral-500/20 dark:bg-neutral-100/10 dark:text-neutral-300 dark:ring-white/15',
+} as const
+
+type Tone = keyof typeof TONE_STYLE
+
+const Pill = ({ tone, children, title }: { tone: Tone; children: React.ReactNode; title?: string }) => (
+  <span
+    title={title}
+    className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${TONE_STYLE[tone]}`}
+  >
+    <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+    {children}
+  </span>
+)
+
 const PriorityBadge = ({ value }: { value: number | null }) => {
-  if (value === 1) {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 text-xs font-medium">
-        <Star className="w-3 h-3 fill-current" />优先
-      </span>
-    )
-  }
-  if (value === 2) {
-    return (
-      <span
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 text-xs font-medium"
-        title="当日多条任务中被算法按排序选用"
-      >
-        <Check className="w-3 h-3" />已选用
-      </span>
-    )
-  }
-  return <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700/60 dark:text-gray-400 text-xs">常规</span>
+  if (value === 1) return <Pill tone="rose">优先</Pill>
+  if (value === 2) return <Pill tone="emerald" title="当日多条任务中被算法按排序选用">已选用</Pill>
+  return <Pill tone="neutral">常规</Pill>
 }
 
 const TaskStatusBadge = ({ status }: { status: string | null }) => {
-  if (status === 'done') {
-    return <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 text-xs">已完成</span>
-  }
-  if (status === 'wait') {
-    return <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 text-xs">进行中</span>
-  }
-  return <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-700/60 dark:text-gray-400 text-xs">{status || '-'}</span>
+  if (status === 'done') return <Pill tone="emerald">已完成</Pill>
+  if (status === 'wait') return <Pill tone="amber">进行中</Pill>
+  return <Pill tone="neutral">{status || '-'}</Pill>
 }
 
 const StatusBadge = ({ status }: { status: string | null }) => {
-  if (status === '已申请') {
-    return <span className="px-2 py-0.5 rounded text-xs bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">已申请</span>
-  }
-  if (status === '已取消') {
-    return <span className="px-2 py-0.5 rounded text-xs bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">已取消</span>
-  }
-  return <span className="px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400">未申请</span>
+  if (status === '已申请') return <Pill tone="emerald">已申请</Pill>
+  if (status === '已取消') return <Pill tone="amber">已取消</Pill>
+  return <Pill tone="neutral">未申请</Pill>
 }
 
 const InfoItem = ({ label, value }: { label: string; value: React.ReactNode }) => (
@@ -63,6 +67,14 @@ const InfoItem = ({ label, value }: { label: string; value: React.ReactNode }) =
   </div>
 )
 
+const todayStr = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// ============================================================
+// 任务编辑弹窗（与原逻辑完全一致）
+// ============================================================
 const DetailModal = ({
   item,
   onClose,
@@ -79,14 +91,19 @@ const DetailModal = ({
   const [realJob, setRealJob] = useState(item.realJob ?? '')
   const [saving, setSaving] = useState(false)
 
-  const canEditWorkContent = item.applicationStatus !== '已申请' && !!item.zentaoTaskContractInfoId
+  // 编辑锁定：开始日期早于今天 或 已申请加班，所有内容不可编辑
+  const lockedByDate = !!item.estStarted && item.estStarted < todayStr()
+  const lockedByApplied = item.applicationStatus === '已申请'
+  const locked = lockedByDate || lockedByApplied
+  const lockReasonText = lockedByApplied ? '已申请加班，所有内容不可修改' : lockedByDate ? '开始日期早于今天，所有内容不可修改' : ''
+  const canEditWorkContent = !locked && !!item.zentaoTaskContractInfoId
   const priorityChanged = isPriority !== (item.isPriority ?? 0)
   const contentChanged = workContent !== (item.workContent ?? '')
   const taskContentChanged =
     target !== (item.target ?? '') ||
     planFinishAct !== (item.planFinishAct ?? '') ||
     realJob !== (item.realJob ?? '')
-  const hasChange = priorityChanged || taskContentChanged || (contentChanged && canEditWorkContent)
+  const hasChange = !locked && (priorityChanged || taskContentChanged || (contentChanged && canEditWorkContent))
 
   const handleSave = async () => {
     if (!hasChange || saving) return
@@ -145,13 +162,16 @@ const DetailModal = ({
           <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm">
             <h3 className="text-sm text-gray-600 dark:text-gray-300 mb-4 flex items-center gap-2">
               <span>✏️</span>可编辑信息
+              {locked && (
+                <span className="text-xs font-normal text-amber-600 dark:text-amber-400">{lockReasonText}</span>
+              )}
             </h3>
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <span className="text-xs font-light text-gray-400 dark:text-gray-500">优先申请加班（同一日期仅一条）</span>
                 <Switch
                   checked={isPriority === 1}
-                  disabled={item.isPriority === 2}
+                  disabled={item.isPriority === 2 || locked}
                   onCheckedChange={checked => setIsPriority(checked ? 1 : 0)}
                 />
                 <span className={`text-sm ${
@@ -168,7 +188,7 @@ const DetailModal = ({
                   工作内容
                   {!canEditWorkContent && (
                     <span className="ml-2 text-amber-600 dark:text-amber-400">
-                      {item.applicationStatus === '已申请' ? '（已申请加班，不可修改）' : '（缺少项目信息，不可修改）'}
+                      {locked ? `（${lockReasonText}）` : '（缺少项目信息，不可修改）'}
                     </span>
                   )}
                   {canEditWorkContent && item.applicationStatus === '已取消' && (
@@ -190,9 +210,10 @@ const DetailModal = ({
                 <textarea
                   value={target}
                   onChange={e => setTarget(e.target.value)}
+                  disabled={locked}
                   rows={3}
                   placeholder="请输入衡量目标"
-                  className="w-full px-3 py-2 rounded-md border border-input bg-background dark:bg-gray-700 dark:border-gray-600 text-sm"
+                  className="w-full px-3 py-2 rounded-md border border-input bg-background dark:bg-gray-700 dark:border-gray-600 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
 
@@ -201,9 +222,10 @@ const DetailModal = ({
                 <textarea
                   value={planFinishAct}
                   onChange={e => setPlanFinishAct(e.target.value)}
+                  disabled={locked}
                   rows={3}
                   placeholder="请输入计划完成成果"
-                  className="w-full px-3 py-2 rounded-md border border-input bg-background dark:bg-gray-700 dark:border-gray-600 text-sm"
+                  className="w-full px-3 py-2 rounded-md border border-input bg-background dark:bg-gray-700 dark:border-gray-600 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
 
@@ -212,41 +234,41 @@ const DetailModal = ({
                 <textarea
                   value={realJob}
                   onChange={e => setRealJob(e.target.value)}
+                  disabled={locked}
                   rows={3}
                   placeholder="请输入实际从事工作与成果"
-                  className="w-full px-3 py-2 rounded-md border border-input bg-background dark:bg-gray-700 dark:border-gray-600 text-sm"
+                  className="w-full px-3 py-2 rounded-md border border-input bg-background dark:bg-gray-700 dark:border-gray-600 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
           </div>
 
-          {/* 只读详情 */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm space-y-4">
-              <h3 className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2">
-                <span>📋</span>任务信息
-              </h3>
-              <div className="grid grid-cols-2 gap-4">
-                <InfoItem label="预估工时" value={item.estimate ?? ''} />
-                <InfoItem label="剩余工时" value={item.timeLeft ?? ''} />
-                <InfoItem label="任务状态" value={<TaskStatusBadge status={item.taskStatus} />} />
-                <InfoItem label="申请状态" value={<StatusBadge status={item.applicationStatus} />} />
-              </div>
-              <InfoItem label="任务名称" value={item.taskName ?? ''} />
-              <InfoItem label="任务说明" value={item.taskDesc ?? ''} />
+          {/* 任务信息（只读） */}
+          <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm space-y-4">
+            <h3 className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2">
+              <span>📋</span>任务信息
+            </h3>
+            <div className="grid grid-cols-2 gap-4">
+              <InfoItem label="预估工时" value={item.estimate ?? ''} />
+              <InfoItem label="剩余工时" value={item.timeLeft ?? ''} />
+              <InfoItem label="任务状态" value={<TaskStatusBadge status={item.taskStatus} />} />
+              <InfoItem label="申请状态" value={<StatusBadge status={item.applicationStatus} />} />
             </div>
+            <InfoItem label="任务名称" value={item.taskName ?? ''} />
+            <InfoItem label="任务说明" value={item.taskDesc ?? ''} />
+          </div>
 
-            <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm space-y-4">
-              <h3 className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2">
-                <span>📂</span>项目信息
-              </h3>
-              <div className="space-y-4">
-                <InfoItem label="合同 ID" value={item.contractId ?? ''} />
-                <InfoItem label="合同单位" value={item.contractUnit ?? ''} />
-                <InfoItem label="项目名称" value={item.projectName ?? ''} />
-                <InfoItem label="客户 ID" value={item.cusId ?? ''} />
-                <InfoItem label="PMS 项目名称" value={item.pmsProjectName ?? ''} />
-              </div>
+          {/* 项目信息（只读） */}
+          <div className="bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 rounded-xl p-5 border border-gray-200/50 dark:border-gray-700/30 shadow-sm space-y-4">
+            <h3 className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2">
+              <span>📂</span>项目信息
+            </h3>
+            <div className="space-y-4">
+              <InfoItem label="合同 ID" value={item.contractId ?? ''} />
+              <InfoItem label="合同单位" value={item.contractUnit ?? ''} />
+              <InfoItem label="项目名称" value={item.projectName ?? ''} />
+              <InfoItem label="客户 ID" value={item.cusId ?? ''} />
+              <InfoItem label="PMS 项目名称" value={item.pmsProjectName ?? ''} />
             </div>
           </div>
         </div>
@@ -263,87 +285,109 @@ const DetailModal = ({
   )
 }
 
-const PAGE_SIZE = 30
+// ============================================================
+// 明细面板：任务列表（点击行打开编辑弹窗）
+// ============================================================
+const TaskDetailPanel = ({ group, onOpenTask }: { group: TaskGroup; onOpenTask: (task: ZentaoTaskApplyItem) => void }) => (
+  <div className="overflow-x-auto rounded-xl border border-neutral-200/70 dark:border-neutral-700/50">
+    <table className="w-full text-xs">
+      <thead>
+        <tr className="border-b border-neutral-200/70 dark:border-neutral-700/50">
+          {['禅道ID', '任务名称', '预估工时', '剩余工时', '任务状态', '截止日期', '优先', '合同ID', '合同单位', '项目名称'].map(h => (
+            <th key={h} className="px-3 py-2.5 text-center text-[11px] font-medium text-neutral-500 dark:text-neutral-400">{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {group.tasks.map(task => (
+          <tr
+            key={task.id}
+            onClick={() => onOpenTask(task)}
+            className="cursor-pointer transition-colors hover:bg-neutral-100/60 dark:hover:bg-neutral-800/40 border-b border-neutral-100 dark:border-neutral-700/30 last:border-b-0"
+          >
+            <td className="px-3 py-2.5 text-center tabular-nums">{task.id}</td>
+            <td className="px-3 py-2.5">
+              <span className="block max-w-[280px] truncate" title={task.taskName || ''}>
+                {task.taskName || '-'}
+              </span>
+            </td>
+            <td className="px-3 py-2.5 text-center">
+              <span className="font-medium text-neutral-900 dark:text-neutral-100 tabular-nums">{task.estimate ?? '-'}</span>
+            </td>
+            <td className="px-3 py-2.5 text-center">
+              <span className="font-medium text-neutral-900 dark:text-neutral-100 tabular-nums">{task.timeLeft ?? '-'}</span>
+            </td>
+            <td className="px-3 py-2.5 text-center"><TaskStatusBadge status={task.taskStatus} /></td>
+            <td className="px-3 py-2.5 text-center tabular-nums">{task.deadline || '-'}</td>
+            <td className="px-3 py-2.5 text-center"><PriorityBadge value={task.isPriority} /></td>
+            <td className="px-3 py-2.5 text-center tabular-nums">{task.contractId || '-'}</td>
+            <td className="px-3 py-2.5 text-center">{task.contractUnit || '-'}</td>
+            <td className="px-3 py-2.5 text-center">{task.projectName || '-'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)
+
+// ============================================================
+// 主页面
+// ============================================================
+const PAGE_SIZE = 20
 
 export function ZentaoOvertimeApplyPage() {
   const [loading, setLoading] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const [data, setData] = useState<ZentaoTaskApplyItem[]>([])
+  const [groups, setGroups] = useState<TaskGroup[]>([])
+  const [total, setTotal] = useState(0)
+  const [summary, setSummary] = useState({ taskcount: 0, totalestimate: 0, totaltimeleft: 0 })
   const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(true)
-  const [showModal, setShowModal] = useState(false)
-  const [selectedItem, setSelectedItem] = useState<ZentaoTaskApplyItem | null>(null)
   const [dateRange, setDateRange] = useState<RangeValue | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState('')
-  const [operatingId, setOperatingId] = useState<number | null>(null)
+  const [operatingId, setOperatingId] = useState<string | null>(null)
+  const [showModal, setShowModal] = useState(false)
+  const [selectedItem, setSelectedItem] = useState<ZentaoTaskApplyItem | null>(null)
 
-  const sentinelRef = useRef<HTMLDivElement>(null)
-  const loadingRef = useRef(false)
-  const dateRangeRef = useRef(dateRange)
-  dateRangeRef.current = dateRange
-
-  const fetchData = useCallback(async (isReset: boolean) => {
-    if (loadingRef.current && !isReset) return
-    loadingRef.current = true
+  const fetchData = useCallback(async (range: RangeValue | null, pageIndex: number) => {
     setLoading(true)
-    const currentPage = isReset ? 1 : page
-    const range = dateRangeRef.current
     const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     try {
-      const list = await queryOvertimeApplyTasks({
+      const result = await queryOvertimeApplyGroups({
         startDate: range?.start ? fmt(range.start) : undefined,
         endDate: range?.end ? fmt(range.end) : undefined,
-        index: currentPage,
+        index: pageIndex,
         size: PAGE_SIZE,
       })
-      const arr = Array.isArray(list) ? list : []
-      setData(isReset ? arr : prev => [...prev, ...arr])
-      if (isReset) {
-        setPage(2)
-      } else {
-        setPage(p => p + 1)
-      }
-      setHasMore(arr.length >= PAGE_SIZE)
-      setLoaded(true)
+      setGroups(result?.rows ?? [])
+      setTotal(result?.total ?? 0)
+      setSummary(result?.summary ?? { taskcount: 0, totalestimate: 0, totaltimeleft: 0 })
     } catch (e) {
       console.error('Failed to fetch:', e)
-      if (isReset) setData([])
+      setGroups([])
+      setTotal(0)
+      setSummary({ taskcount: 0, totalestimate: 0, totaltimeleft: 0 })
     } finally {
-      loadingRef.current = false
       setLoading(false)
+      setLoaded(true)
     }
-  }, [page])
-
-  useEffect(() => {
-    fetchData(true)
   }, [])
 
   useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!sentinel) return
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries[0].isIntersecting && hasMore && !loadingRef.current && loaded) fetchData(false)
-      },
-      { rootMargin: '200px' }
-    )
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [hasMore, loaded, fetchData])
+    fetchData(null, 1)
+  }, [fetchData])
+
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const gotoPage = (p: number) => {
+    const next = Math.min(Math.max(1, p), pageCount)
+    setPage(next)
+    fetchData(dateRange, next)
+  }
 
   const handleSearch = () => {
     setPage(1)
-    setHasMore(true)
-    fetchData(true)
-  }
-
-  const handleSaved = () => {
-    setShowModal(false)
-    setSelectedItem(null)
-    setPage(1)
-    setHasMore(true)
-    fetchData(true)
+    fetchData(dateRange, 1)
   }
 
   const handleSync = async () => {
@@ -356,9 +400,7 @@ export function ZentaoOvertimeApplyPage() {
         setSyncMessage('同步失败')
       } else {
         setSyncMessage('同步成功')
-        setPage(1)
-        setHasMore(true)
-        fetchData(true)
+        fetchData(dateRange, page)
       }
     } catch (e) {
       setSyncMessage('同步失败: ' + (e as Error).message)
@@ -367,21 +409,14 @@ export function ZentaoOvertimeApplyPage() {
     }
   }
 
-  // 仅今天及以后的日期可以取消/恢复（日期使用 eststarted）
-  const todayStr = () => {
-    const d = new Date()
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  }
-
-  const handleCancelOvertime = async (item: ZentaoTaskApplyItem) => {
-    if (operatingId !== null || !item.estStarted) return
-    setOperatingId(item.id)
+  // 取消/恢复（日期使用 eststarted，仅今天及以后）
+  const handleCancelOvertime = async (group: TaskGroup) => {
+    if (operatingId !== null || !group.estStarted) return
+    setOperatingId(group.estStarted)
     try {
-      const res = await cancelOverTimeWork(item.estStarted)
+      const res = await cancelOverTimeWork(group.estStarted)
       if (res && res.rowsCount >= 0) {
-        setPage(1)
-        setHasMore(true)
-        fetchData(true)
+        fetchData(dateRange, page)
       } else {
         alert(res?.message || '取消失败')
       }
@@ -392,15 +427,13 @@ export function ZentaoOvertimeApplyPage() {
     }
   }
 
-  const handleRestoreOvertime = async (item: ZentaoTaskApplyItem) => {
-    if (operatingId !== null || !item.estStarted) return
-    setOperatingId(item.id)
+  const handleRestoreOvertime = async (group: TaskGroup) => {
+    if (operatingId !== null || !group.estStarted) return
+    setOperatingId(group.estStarted)
     try {
-      const res = await restoreOverTimeWork(item.estStarted)
+      const res = await restoreOverTimeWork(group.estStarted)
       if (res && res.rowsCount >= 0) {
-        setPage(1)
-        setHasMore(true)
-        fetchData(true)
+        fetchData(dateRange, page)
       } else {
         alert(res?.message || '恢复失败')
       }
@@ -411,10 +444,103 @@ export function ZentaoOvertimeApplyPage() {
     }
   }
 
-  const headers = [
-    '禅道ID', '任务名称', '预估工时', '剩余工时', '任务状态', '开始日期',
-    '截止日期', '优先', '合同ID', 'PMS项目名称', '申请状态',
-  ]
+  const openTask = (task: ZentaoTaskApplyItem) => {
+    setSelectedItem(task)
+    setShowModal(true)
+  }
+
+  const handleSaved = () => {
+    setShowModal(false)
+    setSelectedItem(null)
+    fetchData(dateRange, page)
+  }
+
+  // 外层分组汇总列
+  const columns = useMemo<DataTableColumn<TaskGroup>[]>(
+    () => [
+      {
+        id: 'estStarted',
+        header: '开始日期',
+        width: 140,
+        align: 'center',
+        value: row => row.estStarted,
+        cell: row => <span className="tabular-nums">{row.estStarted || '-'}</span>,
+      },
+      {
+        id: 'taskCount',
+        header: '任务数量',
+        align: 'center',
+        numeric: true,
+        value: row => row.taskCount,
+        cell: row => (
+          <span className="font-medium text-neutral-900 dark:text-neutral-100">{row.taskCount}</span>
+        ),
+      },
+      {
+        id: 'totalEstimate',
+        header: '预估工时合计',
+        align: 'center',
+        numeric: true,
+        value: row => row.totalEstimate,
+        cell: row => (
+          <span className="font-medium text-neutral-900 dark:text-neutral-100">{row.totalEstimate}</span>
+        ),
+        formatTotal: sum => String(sum),
+      },
+      {
+        id: 'totalTimeLeft',
+        header: '剩余工时合计',
+        align: 'center',
+        numeric: true,
+        value: row => row.totalTimeLeft,
+        cell: row => (
+          <span className="font-medium text-neutral-900 dark:text-neutral-100">{row.totalTimeLeft}</span>
+        ),
+        formatTotal: sum => String(sum),
+      },
+      {
+        id: 'applicationStatus',
+        header: '申请状态',
+        width: 110,
+        align: 'center',
+        value: row => row.applicationStatus ?? '未申请',
+        cell: row => <StatusBadge status={row.applicationStatus} />,
+      },
+      {
+        id: 'actions',
+        header: '操作',
+        width: 120,
+        align: 'center',
+        cell: row => (
+          <div className="flex items-center justify-center">
+            {row.estStarted && row.estStarted >= todayStr() && row.applicationStatus === '未申请' && (
+              <Button
+                variant="destructive"
+                size="sm"
+                className="h-7 text-xs"
+                disabled={operatingId !== null}
+                onClick={() => handleCancelOvertime(row)}
+              >
+                {operatingId === row.estStarted ? '处理中...' : '取消'}
+              </Button>
+            )}
+            {row.estStarted && row.estStarted >= todayStr() && row.applicationStatus === '已取消' && (
+              <Button
+                size="sm"
+                className="h-7 text-xs"
+                disabled={operatingId !== null}
+                onClick={() => handleRestoreOvertime(row)}
+              >
+                {operatingId === row.estStarted ? '处理中...' : '恢复'}
+              </Button>
+            )}
+          </div>
+        ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [operatingId]
+  )
 
   return (
     <div className="space-y-4 px-24 py-4">
@@ -435,107 +561,46 @@ export function ZentaoOvertimeApplyPage() {
             </span>
           )}
           <div className="text-sm text-gray-500 dark:text-gray-400">
-            已加载 {data.length} 条，按开始日期倒序排列，滚动到底部自动加载更多，点击行查看详情
+            共 {total} 个日期组 / {summary.taskcount} 条任务，预估合计 {summary.totalestimate}，剩余合计 {summary.totaltimeleft}，点击行展开任务明细
           </div>
         </div>
       </Card>
 
-      <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
-        {loading && !loaded ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="w-10 h-10 animate-spin text-primary" /></div>
-        ) : (
-          <>
-            <div className="overflow-x-auto bg-white/40 dark:bg-gray-800/40">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gradient-to-r from-blue-100 to-purple-100/50 dark:from-gray-700/50 dark:to-purple-900/50 border-b border-blue-200/30 dark:border-purple-800/30">
-                    {headers.map(h => (
-                      <th key={h} className="px-4 py-3.5 text-center text-xs font-medium text-muted-foreground dark:text-gray-400 uppercase bg-transparent">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-              <tbody>
-                {data.map((item, i) => (
-                  <motion.tr
-                    key={`${item.id}-${i}`}
-                    initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: Math.min(i * 0.015, 0.4) }}
-                    onClick={() => { setSelectedItem(item); setShowModal(true) }}
-                    className="group bg-transparent hover:bg-white/50 dark:hover:bg-gray-700/50 cursor-pointer transition-all duration-200 border-b border-gray-100/30 dark:border-gray-700/20"
-                  >
-                    <td className="px-4 py-3.5 text-center font-mono text-xs text-gray-600 dark:text-gray-300">{item.id}</td>
-                    <td className="px-4 py-3.5 text-center">
-                      <span
-                        className="block w-56 truncate mx-auto text-gray-900 dark:text-white font-medium"
-                        title={item.taskName || ''}
-                      >
-                        {item.taskName || '-'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-center">
-                      <span className="inline-block min-w-[2rem] px-2 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 font-mono text-xs">{item.estimate ?? '-'}</span>
-                    </td>
-                    <td className="px-4 py-3.5 text-center">
-                      <span className="inline-block min-w-[2rem] px-2 py-1 rounded-full bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 font-mono text-xs">{item.timeLeft ?? '-'}</span>
-                    </td>
-                    <td className="px-4 py-3.5 text-center"><TaskStatusBadge status={item.taskStatus} /></td>
-                    <td className="px-4 py-3.5 text-center font-mono text-xs text-gray-600 dark:text-gray-300">{item.estStarted || '-'}</td>
-                    <td className="px-4 py-3.5 text-center font-mono text-xs text-gray-600 dark:text-gray-300">{item.deadline || '-'}</td>
-                    <td className="px-4 py-3.5 text-center"><PriorityBadge value={item.isPriority} /></td>
-                    <td className="px-4 py-3.5 text-center">
-                      <span className="inline-block px-2 py-1 rounded-md bg-gray-100 dark:bg-gray-700 font-mono text-xs text-gray-600 dark:text-gray-300">{item.contractId || '-'}</span>
-                    </td>
-                    <td className="px-4 py-3.5 text-center text-gray-700 dark:text-gray-200">{item.pmsProjectName || '-'}</td>
-                    <td className="px-4 py-3.5 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <StatusBadge status={item.applicationStatus} />
-                        {item.estStarted && item.estStarted >= todayStr() && item.applicationStatus === '未申请' && (
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            className="h-7 text-xs"
-                            disabled={operatingId !== null}
-                            onClick={e => { e.stopPropagation(); handleCancelOvertime(item) }}
-                          >
-                            {operatingId === item.id ? '处理中...' : '取消'}
-                          </Button>
-                        )}
-                        {item.estStarted && item.estStarted >= todayStr() && item.applicationStatus === '已取消' && (
-                          <Button
-                            size="sm"
-                            className="h-7 text-xs"
-                            disabled={operatingId !== null}
-                            onClick={e => { e.stopPropagation(); handleRestoreOvertime(item) }}
-                          >
-                            {operatingId === item.id ? '处理中...' : '恢复'}
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </motion.tr>
-                ))}
-              </tbody>
-            </table>
-            {loaded && !loading && data.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-16">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center mb-4"><FileText className="w-8 h-8 text-gray-400" /></div>
-                <p className="text-sm font-light text-gray-400 dark:text-gray-500">暂无数据</p>
-              </div>
-            )}
-            </div>
-            <div ref={sentinelRef} className="h-4" />
-            {loading && (
-              <div className="py-4 text-center">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gray-100 dark:bg-gray-700/50">
-                  <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
-                  <span className="text-sm font-light text-gray-500">加载中...</span>
-                </div>
-              </div>
-            )}
-            {!hasMore && data.length > 0 && <div className="py-3 text-center text-xs font-light text-gray-400 dark:text-gray-500">— 没有更多数据了 —</div>}
-          </>
-        )}
-      </Card>
+      {loaded && !loading && groups.length === 0 ? (
+        <Card className="overflow-hidden bg-gradient-to-br from-blue-100 via-purple-100/50 to-pink-100/50 dark:from-gray-800 dark:via-purple-900/40 dark:to-pink-900/40 border border-blue-200/50 dark:border-purple-700/50">
+          <div className="flex flex-col items-center justify-center py-16">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center mb-4"><FileText className="w-8 h-8 text-gray-400" /></div>
+            <p className="text-sm font-light text-gray-400 dark:text-gray-500">暂无数据</p>
+          </div>
+        </Card>
+      ) : (
+        <DataTable
+          data={groups}
+          columns={columns}
+          rowId={row => row.estStarted || '未设置'}
+          rowLabel={row => `${row.estStarted || '未设置'} 的任务组`}
+          caption="按开始日期分组的禅道任务加班申请，展开可查看任务明细"
+          loading={loading && !loaded}
+          renderDetail={group => <TaskDetailPanel group={group} onOpenTask={openTask} />}
+          stickyHeader
+          maxHeight="65vh"
+        />
+      )}
+
+      {/* 分页 */}
+      {loaded && total > 0 && (
+        <div className="flex items-center justify-end gap-2">
+          <span className="text-sm text-gray-500 dark:text-gray-400 mr-2">
+            第 {page} / {pageCount} 页
+          </span>
+          <Button size="sm" variant="outline" disabled={loading || page <= 1} onClick={() => gotoPage(page - 1)}>
+            上一页
+          </Button>
+          <Button size="sm" variant="outline" disabled={loading || page >= pageCount} onClick={() => gotoPage(page + 1)}>
+            下一页
+          </Button>
+        </div>
+      )}
 
       <AnimatePresence>
         {showModal && selectedItem && (

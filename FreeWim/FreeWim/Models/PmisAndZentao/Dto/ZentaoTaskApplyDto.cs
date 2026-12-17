@@ -112,6 +112,42 @@ public class ZentaoTaskApplyDto
 }
 
 /// <summary>
+/// 禅道任务加班申请按开始日期分组统计DTO
+/// </summary>
+public class ZentaoTaskApplyGroupDto
+{
+    /// <summary>
+    /// 开始日期
+    /// </summary>
+    public string? EstStarted { get; set; }
+
+    /// <summary>
+    /// 任务数量
+    /// </summary>
+    public int TaskCount { get; set; }
+
+    /// <summary>
+    /// 预估工时合计
+    /// </summary>
+    public double TotalEstimate { get; set; }
+
+    /// <summary>
+    /// 剩余工时合计
+    /// </summary>
+    public double TotalTimeLeft { get; set; }
+
+    /// <summary>
+    /// 申请状态（已申请/已取消/未申请）
+    /// </summary>
+    public string? ApplicationStatus { get; set; }
+
+    /// <summary>
+    /// 组内任务明细
+    /// </summary>
+    public List<ZentaoTaskApplyDto> Tasks { get; set; } = [];
+}
+
+/// <summary>
 /// 更新是否优先申请加班入参
 /// </summary>
 public class UpdateIsPriorityInput

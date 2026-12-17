@@ -30,6 +30,27 @@ export interface SaveResult {
   message: string
 }
 
+// 按开始日期分组的统计行（含组内任务明细）
+export interface ZentaoTaskApplyGroup {
+  estStarted: string | null
+  taskCount: number
+  totalEstimate: number
+  totalTimeLeft: number
+  applicationStatus: string | null
+  tasks: ZentaoTaskApplyItem[]
+}
+
+// 分组统计查询结果
+export interface ZentaoTaskApplyGroupResult {
+  total: number
+  summary: {
+    taskcount: number
+    totalestimate: number
+    totaltimeleft: number
+  }
+  rows: ZentaoTaskApplyGroup[]
+}
+
 // 查询禅道任务加班申请列表（日期范围按 eststarted 过滤，分页）
 export async function queryOvertimeApplyTasks(params?: {
   startDate?: string
@@ -44,6 +65,24 @@ export async function queryOvertimeApplyTasks(params?: {
   if (params?.size) query.size = String(params.size)
   return api.get<ZentaoTaskApplyItem[]>(
     '/api/ZentaoTask/QueryOvertimeApplyTasks',
+    Object.keys(query).length > 0 ? query : undefined
+  )
+}
+
+// 按开始日期分组统计（SQL 聚合 + 服务端分页）
+export async function queryOvertimeApplyGroups(params?: {
+  startDate?: string
+  endDate?: string
+  index?: number
+  size?: number
+}) {
+  const query: Record<string, string> = {}
+  if (params?.startDate) query.startDate = params.startDate
+  if (params?.endDate) query.endDate = params.endDate
+  if (params?.index) query.index = String(params.index)
+  if (params?.size) query.size = String(params.size)
+  return api.get<ZentaoTaskApplyGroupResult>(
+    '/api/ZentaoTask/QueryOvertimeApplyGroups',
     Object.keys(query).length > 0 ? query : undefined
   )
 }
