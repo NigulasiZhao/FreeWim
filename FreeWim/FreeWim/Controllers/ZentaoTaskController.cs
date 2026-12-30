@@ -3,6 +3,7 @@ using System.Text.Json;
 using Dapper;
 using FreeWim.Models.PmisAndZentao;
 using FreeWim.Models.PmisAndZentao.Dto;
+using FreeWim.Services;
 using FreeWim.Utils;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.AI;
@@ -12,7 +13,7 @@ namespace FreeWim.Controllers;
 
 [ApiController]
 [Route("api/[controller]/[action]")]
-public class ZentaoTaskController(IConfiguration configuration, IChatClient chatClient) : Controller
+public class ZentaoTaskController(IConfiguration configuration, IChatClient chatClient, PmisService pmisService) : Controller
 {
     /// <summary>
     /// 查询禅道任务列表
@@ -659,5 +660,53 @@ public class ZentaoTaskController(IConfiguration configuration, IChatClient chat
             """;
         var reason = await dbConnection.ExecuteScalarAsync<string>(sql, new { Id = taskId });
         return string.IsNullOrEmpty(reason) ? null : reason;
+    }
+
+    /// <summary>
+    /// 查询当前是否处于演练模式（不向 PMIS 真实提交）
+    /// </summary>
+    /// <returns>演练模式标识</returns>
+    [Tags("禅道任务")]
+    [EndpointSummary("获取加班提交的演练模式标识")]
+    [HttpGet]
+    public object GetOvertimeSubmitMode()
+    {
+        var dryRun = pmisService.OvertimeSubmitDisabled;
+        return new
+        {
+            dryRun,
+            message = dryRun
+                ? "演练模式：加班申请只在本地演练，不会提交到 PMIS"
+                : "真实提交：加班申请会写入 PMIS 并进入审批流"
+        };
+    }
+
+    /// <summary>
+    /// 提交指定日期的加班申请
+    /// 任务由后端自动挑选：优先标记(ispriority=1)优先，其次剩余工时(timeleft)最多的
+    /// </summary>
+    /// <param name="input">加班日期，可选指定任务ID</param>
+    /// <returns>提交结果</returns>
+    [Tags("禅道任务")]
+    [EndpointSummary("提交指定日期的加班申请")]
+    [HttpPost]
+    public object ApplyOvertimeWork([FromBody] OvertimeApplyInput input)
+    {
+        if (!input.WorkDate.HasValue) return new { success = false, message = "缺少加班日期" };
+        return pmisService.ApplyOvertimeWork(input.WorkDate.Value, input.TaskId);
+    }
+
+    /// <summary>
+    /// 撤销 PMIS 上已提交的加班申请单
+    /// </summary>
+    /// <param name="input">加班日期</param>
+    /// <returns>撤销结果</returns>
+    [Tags("禅道任务")]
+    [EndpointSummary("撤销已提交的加班申请")]
+    [HttpPost]
+    public object WithdrawOvertimeWork([FromBody] OvertimeApplyInput input)
+    {
+        if (!input.WorkDate.HasValue) return new { success = false, message = "缺少加班日期" };
+        return pmisService.WithdrawOvertimeWork(input.WorkDate.Value);
     }
 }

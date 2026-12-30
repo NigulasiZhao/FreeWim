@@ -31,6 +31,14 @@ public class HangFireService(
             foreach (var job in recurringJobs) RecurringJob.RemoveIfExists(job.Id);
         }
 
+        // 开发/测试环境可用 DisableScheduledJobs=true 关闭全部定时任务，
+        // 避免开发机误触发禅道/PMIS 的真实写操作（登记工时、发日报周报、提交加班申请、关闭工单）。
+        // 默认不关闭，线上部署的行为保持不变。
+        if (configuration.GetValue<bool>("DisableScheduledJobs", false))
+        {
+            return;
+        }
+
         RecurringJob.AddOrUpdate("考勤同步", () => attendanceService.SyncAttendanceRecord(), "5,35 * * * *", new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
         RecurringJob.AddOrUpdate("Keep数据同步", () => keepDataSyncService.SyncKeepData(), "0 0 */3 * * ?", new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
         RecurringJob.AddOrUpdate("高危人员打卡预警", () => attendanceService.CheckInWarning(), "0 0/5 * * * ?", new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });

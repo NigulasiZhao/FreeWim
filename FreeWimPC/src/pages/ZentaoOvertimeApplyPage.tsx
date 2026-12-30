@@ -6,13 +6,16 @@ import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/radix-switch'
 import { Calendar, RangeValue } from '@/components/ui/calendar'
 import DataTable, { type DataTableColumn } from '@/components/ui/data-table'
-import { cancelOverTimeWork, restoreOverTimeWork } from '@/api/overtime'
+import { restoreOverTimeWork } from '@/api/overtime'
 import {
   queryOvertimeApplyGroups,
   updateIsPriority,
   updateWorkContent,
   updateTaskContent,
   syncZentaoTasks,
+  getOvertimeSubmitMode,
+  applyOvertimeWork,
+  withdrawOvertimeWork,
   type ZentaoTaskApplyItem,
   type ZentaoTaskApplyGroup,
 } from '@/api/zentao'
@@ -348,6 +351,7 @@ export function ZentaoOvertimeApplyPage() {
   const [operatingId, setOperatingId] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [selectedItem, setSelectedItem] = useState<ZentaoTaskApplyItem | null>(null)
+  const [dryRun, setDryRun] = useState<boolean | null>(null)
 
   const fetchData = useCallback(async (range: RangeValue | null, pageIndex: number) => {
     setLoading(true)
@@ -376,6 +380,13 @@ export function ZentaoOvertimeApplyPage() {
   useEffect(() => {
     fetchData(null, 1)
   }, [fetchData])
+
+  // 演练模式标识：true = 只在本地演练，不会提交 PMIS
+  useEffect(() => {
+    getOvertimeSubmitMode()
+      .then(res => setDryRun(res?.dryRun ?? null))
+      .catch(() => setDryRun(null))
+  }, [])
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
@@ -409,19 +420,45 @@ export function ZentaoOvertimeApplyPage() {
     }
   }
 
-  // 取消/恢复（日期使用 eststarted，仅今天及以后）
-  const handleCancelOvertime = async (group: TaskGroup) => {
+  // 提交加班申请（后端自动挑任务，会真实提交到 PMIS 审批）
+  const handleApplyOvertime = async (group: TaskGroup) => {
     if (operatingId !== null || !group.estStarted) return
+    const ok = window.confirm(
+      `确认提交 ${group.estStarted} 的加班申请？\n\n系统会自动挑选任务（优先标记优先，其次剩余工时最多），并提交到 PMIS 审批。`
+    )
+    if (!ok) return
     setOperatingId(group.estStarted)
     try {
-      const res = await cancelOverTimeWork(group.estStarted)
-      if (res && res.rowsCount >= 0) {
+      const res = await applyOvertimeWork(group.estStarted)
+      if (res?.success) {
         fetchData(dateRange, page)
       } else {
-        alert(res?.message || '取消失败')
+        alert(res?.message || '申请失败')
       }
     } catch (e) {
-      alert('取消失败: ' + (e as Error).message)
+      alert('申请失败: ' + (e as Error).message)
+    } finally {
+      setOperatingId(null)
+    }
+  }
+
+  // 撤销已提交的加班申请（会在 PMIS 上作废该申请单）
+  const handleWithdrawOvertime = async (group: TaskGroup) => {
+    if (operatingId !== null || !group.estStarted) return
+    const ok = window.confirm(
+      `确认撤销 ${group.estStarted} 已提交的加班申请？\n\n该操作会在 PMIS 上作废该申请单。`
+    )
+    if (!ok) return
+    setOperatingId(group.estStarted)
+    try {
+      const res = await withdrawOvertimeWork(group.estStarted)
+      if (res?.success) {
+        fetchData(dateRange, page)
+      } else {
+        alert(res?.message || '撤销失败')
+      }
+    } catch (e) {
+      alert('撤销失败: ' + (e as Error).message)
     } finally {
       setOperatingId(null)
     }
@@ -515,11 +552,21 @@ export function ZentaoOvertimeApplyPage() {
           <div className="flex items-center justify-center">
             {row.estStarted && row.estStarted >= todayStr() && row.applicationStatus === '未申请' && (
               <Button
+                size="sm"
+                className="h-7 text-xs"
+                disabled={operatingId !== null}
+                onClick={() => handleApplyOvertime(row)}
+              >
+                {operatingId === row.estStarted ? '处理中...' : '申请'}
+              </Button>
+            )}
+            {row.estStarted && row.estStarted >= todayStr() && row.applicationStatus === '已申请' && (
+              <Button
                 variant="destructive"
                 size="sm"
                 className="h-7 text-xs"
                 disabled={operatingId !== null}
-                onClick={() => handleCancelOvertime(row)}
+                onClick={() => handleWithdrawOvertime(row)}
               >
                 {operatingId === row.estStarted ? '处理中...' : '取消'}
               </Button>
@@ -558,6 +605,18 @@ export function ZentaoOvertimeApplyPage() {
           {syncMessage && (
             <span className={`text-sm ${syncMessage === '同步成功' ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
               {syncMessage}
+            </span>
+          )}
+          {dryRun !== null && (
+            <span
+              className={`px-2 py-0.5 rounded-md text-xs font-medium ${
+                dryRun
+                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+                  : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+              }`}
+              title={dryRun ? '演练模式：不会写入 PMIS' : '真实提交：会写入 PMIS 并进入审批流'}
+            >
+              {dryRun ? '演练模式 · 不提交 PMIS' : '真实提交 · 会写入 PMIS'}
             </span>
           )}
           <div className="text-sm text-gray-500 dark:text-gray-400">
