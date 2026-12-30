@@ -1598,6 +1598,260 @@ public class PmisService(IConfiguration configuration, ILogger<ZentaoService> lo
     }
 
     /// <summary>
+    /// 是否禁用真实的加班提交（开发/演练环境用）。
+    /// DisableScheduledJobs 关闭定时任务，DisableOvertimeSubmit 关闭对 PMIS 的真实提交。
+    /// </summary>
+    public bool OvertimeSubmitDisabled => configuration.GetValue<bool>("DisableOvertimeSubmit", false);
+
+    /// <summary>
+    /// 手动提交指定日期的加班申请（页面「申请」按钮使用）
+    /// 选任务规则：同一日期内 ispriority = 1 的优先，其次剩余工时(timeleft)最多的，最后预估工时最小的
+    /// </summary>
+    /// <param name="workDate">加班日期</param>
+    /// <param name="taskId">指定禅道任务ID，为空时按规则自动挑选</param>
+    /// <returns>提交结果</returns>
+    public object ApplyOvertimeWork(DateTime workDate, int? taskId = null)
+    {
+        var date = workDate.Date;
+        var dateStr = date.ToString("yyyy-MM-dd");
+        try
+        {
+            var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+            using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
+
+            if (date < DateTime.Today) return new { success = false, message = "只能申请今天及之后的加班" };
+
+            // 已提交过（计划开始时间非空）的日期不允许重复申请
+            var applied = dbConnection
+                .Query<int>($@"SELECT COUNT(0) FROM public.overtimerecord WHERE work_date = '{dateStr}' AND plan_start_time IS NOT NULL;")
+                .FirstOrDefault();
+            if (applied != 0) return new { success = false, message = $"{dateStr} 已提交过加班申请" };
+
+            // 清掉历史的「已取消」标记行，避免状态判断与自动任务跳过逻辑冲突
+            dbConnection.Execute($@"DELETE FROM public.overtimerecord WHERE work_date = '{dateStr}' AND plan_start_time IS NULL;");
+
+            // 选任务：优先标记优先，其次剩余工时最多
+            var task = dbConnection.Query<OvertimeApplyTaskOutput>($@"
+                SELECT a.id AS ""Id"",
+                       a.taskname AS ""TaskName"",
+                       a.eststarted AS ""EstStarted"",
+                       COALESCE(b.checkinrule, '') AS ""CheckInRule""
+                FROM public.zentaotask a
+                    LEFT JOIN public.attendancerecordday b ON a.eststarted::date = b.attendancedate::date
+                WHERE a.eststarted::date = '{dateStr}'
+                  AND a.taskstatus IN ('wait', 'doing')
+                  {(taskId.HasValue ? $"AND a.id = {taskId.Value}" : "")}
+                ORDER BY CASE WHEN COALESCE(a.ispriority, 0) = 1 THEN 0 ELSE 1 END ASC,
+                         a.timeleft DESC NULLS LAST,
+                         a.estimate ASC NULLS LAST,
+                         a.id ASC
+                LIMIT 1;").FirstOrDefault();
+            if (task == null) return new { success = false, message = $"{dateStr} 没有可申请的任务（任务状态需为进行中）" };
+
+            // 项目的合同信息
+            var projectInfo = dbConnection
+                .Query<ProjectInfo>($@"SELECT contract_id,
+                                             contract_unit,
+                                             project_name,
+                                             cus_id,
+                                             order_no,
+                                             pms_project_name as pmsprojectname,
+                                             work_content as WorkContent
+                                      FROM public.zentaotaskcontractinfo
+                                      WHERE zentao_task_id = {task.Id};")
+                .FirstOrDefault();
+            if (projectInfo == null) return new { success = false, message = $"任务 #{task.Id} 缺少项目信息，无法申请" };
+            if (string.IsNullOrWhiteSpace(projectInfo.WorkContent))
+                return new { success = false, message = $"任务 #{task.Id} 缺少工作内容，请先补充工作内容再申请" };
+
+            var isDayRest = task.CheckInRule == "休息";
+
+            // 演练模式：不调用 PMIS，只落本地记录，避免开发环境误往生产提单
+            if (OvertimeSubmitDisabled)
+            {
+                var planStart = $"{dateStr} {pmisInfo.OverStartTime}";
+                var planEnd = $"{dateStr} {pmisInfo.OverEndTime}";
+                var planHours = 2;
+                if (DateTime.TryParse(planStart, out var ps) && DateTime.TryParse(planEnd, out var pe))
+                    planHours = (int)(pe - ps).TotalHours;
+                dbConnection.Execute($@"
+                    INSERT INTO public.overtimerecord
+                        (id, plan_start_time, plan_end_time, plan_work_overtime_hour, contract_id, contract_unit,
+                         project_name, work_date, subject_matter, orderid)
+                    VALUES('{Guid.NewGuid()}',
+                           '{planStart}',
+                           '{planEnd}',
+                           {planHours},
+                           '{projectInfo.contract_id}',
+                           '{projectInfo.contract_unit}',
+                           '{projectInfo.project_name}',
+                           '{dateStr}',
+                           '{projectInfo.WorkContent}',
+                           'DRYRUN-{Guid.NewGuid():N}');");
+                dbConnection.Execute($@"UPDATE public.zentaotask SET isPriority = 2 WHERE id = {task.Id};");
+                return new
+                {
+                    success = true,
+                    dryRun = true,
+                    message = $"{dateStr} 加班申请演练完成（演练模式：未提交 PMIS）",
+                    taskId = task.Id,
+                    taskName = task.TaskName,
+                    orderId = "DRYRUN"
+                };
+            }
+
+            var insertId = OvertimeWork_Insert(projectInfo, task.Id.ToString(), projectInfo.WorkContent!, isDayRest, date);
+            if (string.IsNullOrEmpty(insertId)) return new { success = false, message = "PMIS 创建加班申请失败（第一步）" };
+            var processId = OvertimeWork_CreateOrder(projectInfo, insertId, task.Id.ToString(), projectInfo.WorkContent!, isDayRest, date);
+            if (string.IsNullOrEmpty(processId)) return new { success = false, message = "PMIS 创建加班流程失败（第二步）" };
+            var updateResult = OvertimeWork_Update(projectInfo, insertId, task.Id.ToString(), processId, projectInfo.WorkContent!, isDayRest, date);
+            if (updateResult["Response"] == null) return new { success = false, message = "PMIS 提交加班申请失败（第三步）" };
+
+            var response = updateResult["Response"]!;
+            dbConnection.Execute($@"
+                INSERT INTO public.overtimerecord
+                    (id,
+                     plan_start_time,
+                     plan_end_time,
+                     plan_work_overtime_hour,
+                     contract_id,
+                     contract_unit,
+                     project_name,
+                     work_date,
+                     subject_matter,
+                     orderid)
+                VALUES('{Guid.NewGuid()}',
+                       '{response["plan_start_time"]}',
+                       '{response["plan_end_time"]}',
+                       {response["plan_work_overtime_hour"]},
+                       '{response["contract_id"]}',
+                       '{response["contract_unit"]}',
+                       '{response["project_name"]}',
+                       '{dateStr}',
+                       '{response["subject_matter"]}',
+                       '{response["id"]}');");
+            dbConnection.Execute($@"UPDATE public.zentaotask SET isPriority = 2 WHERE id = {task.Id};");
+
+            pushMessageService.Push("加班申请", dateStr + " 加班申请已提交\n加班事由：" + projectInfo.WorkContent, PushMessageService.PushIcon.OverTime);
+
+            return new
+            {
+                success = true,
+                message = $"{dateStr} 加班申请已提交",
+                taskId = task.Id,
+                taskName = task.TaskName,
+                orderId = response["id"]?.ToString()
+            };
+        }
+        catch (Exception e)
+        {
+            return new { success = false, message = "提交失败: " + e.Message };
+        }
+    }
+
+    /// <summary>
+    /// 撤销 PMIS 上已提交的加班申请单（作废流程待办任务）
+    /// </summary>
+    /// <param name="workDate">加班日期</param>
+    /// <returns>撤销结果</returns>
+    public object WithdrawOvertimeWork(DateTime workDate)
+    {
+        var date = workDate.Date;
+        var dateStr = date.ToString("yyyy-MM-dd");
+        try
+        {
+            var pmisInfo = configuration.GetSection("PMISInfo").Get<PMISInfo>()!;
+            using IDbConnection dbConnection = new NpgsqlConnection(configuration["Connection"]);
+            var httpHelper = new HttpRequestHelper();
+
+            // 本地已提交的加班申请记录
+            var record = dbConnection.Query<OvertimeRecordOutput>($@"
+                SELECT id AS ""Id"",
+                       orderid AS ""OrderId""
+                FROM public.overtimerecord
+                WHERE work_date = '{dateStr}' AND plan_start_time IS NOT NULL
+                ORDER BY plan_start_time DESC
+                LIMIT 1;").FirstOrDefault();
+            if (record == null || string.IsNullOrEmpty(record.OrderId))
+                return new { success = false, message = $"{dateStr} 没有已提交的加班申请" };
+
+            // 演练模式：没有真正的 PMIS 单子，只清本地记录
+            if (OvertimeSubmitDisabled)
+            {
+                dbConnection.Execute($@"UPDATE public.overtimerecord
+                                          SET plan_start_time = NULL,
+                                              plan_end_time = NULL,
+                                              plan_work_overtime_hour = NULL,
+                                              subject_matter = NULL
+                                          WHERE work_date = '{dateStr}' AND plan_start_time IS NOT NULL;");
+                dbConnection.Execute($@"UPDATE public.zentaotask SET isPriority = 1 WHERE isPriority = 2 AND eststarted::date = '{dateStr}';");
+                return new { success = true, dryRun = true, message = $"{dateStr} 加班申请已撤销（演练模式：未调用 PMIS）" };
+            }
+
+            // 从加班申请单里取业务键
+            var formJson = OvertimeWork_Query(record.OrderId);
+            var businessKey = formJson["Response"]?["rows"]?.FirstOrDefault()?["hddev_business_key"]?.ToString();
+            if (string.IsNullOrEmpty(businessKey))
+                return new { success = false, message = $"{dateStr} 的加班申请单在 PMIS 中未找到，可能已被删除，无法撤销" };
+
+            // 按业务键查当前流程任务。待办在审批人名下，不能只查「我的待办」
+            var instanceResponse = httpHelper.PostAsync(
+                pmisInfo.Url + $@"/bpm/customize-api/instance/query2?businessKey={businessKey}&index=1&size=50&noSubformField=",
+                new
+                {
+                },
+                new Dictionary<string, string> { { "uniwaterutoken", tokenService.GetTokenAsync() ?? string.Empty } }).Result;
+            var instances = JArray.Parse(instanceResponse.Content.ReadAsStringAsync().Result);
+            string? taskId = null;
+            foreach (var item in instances)
+            {
+                var obj = item as JObject;
+                if (obj == null) continue;
+                if (!string.Equals(obj["state"]?.ToString(), "ACTIVE", StringComparison.OrdinalIgnoreCase)) continue;
+                var taskPersons = obj["taskPersons"] as JArray;
+                if (taskPersons == null) continue;
+                var person = taskPersons.FirstOrDefault() as JObject;
+                taskId = person?["taskId"]?.ToString();
+                if (!string.IsNullOrEmpty(taskId)) break;
+            }
+            if (string.IsNullOrEmpty(taskId))
+                return new { success = false, message = $"{dateStr} 的加班申请已审批完成或已结束，无法撤销" };
+
+            // 撤销（作废）流程任务
+            var cancelResponse = httpHelper.PostAsync(
+                pmisInfo.Url + $@"/bpm/customize-api/{taskId}/cancel", new
+                {
+                    complete_id = pmisInfo.UserId,
+                    complete_nm = pmisInfo.UserName,
+                    isRecover = 0,
+                    message = "1",
+                    type = "error"
+                }, new Dictionary<string, string> { { "uniwaterutoken", tokenService.GetTokenAsync() ?? string.Empty } }).Result;
+            var cancelResult = JObject.Parse(cancelResponse.Content.ReadAsStringAsync().Result);
+            if (!int.TryParse(cancelResult["Code"]?.ToString() ?? string.Empty, out var cancelCode) || cancelCode != 0
+                || cancelResult["Message"]?.ToString().ToLower() != "ok")
+                return new { success = false, message = "PMIS 撤销失败: " + (cancelResult["Message"]?.ToString() ?? cancelResult.ToString()) };
+
+            // 本地记录置为「已取消」（计划时间置空即代表已取消），并把选用的任务恢复为可再次申请
+            dbConnection.Execute($@"UPDATE public.overtimerecord
+                                      SET plan_start_time = NULL,
+                                          plan_end_time = NULL,
+                                          plan_work_overtime_hour = NULL,
+                                          subject_matter = NULL
+                                      WHERE work_date = '{dateStr}' AND plan_start_time IS NOT NULL;");
+            dbConnection.Execute($@"UPDATE public.zentaotask SET isPriority = 1 WHERE isPriority = 2 AND eststarted::date = '{dateStr}';");
+
+            pushMessageService.Push("加班撤销", dateStr + " 加班申请已撤销", PushMessageService.PushIcon.OverTime);
+
+            return new { success = true, message = $"{dateStr} 加班申请已撤销" };
+        }
+        catch (Exception e)
+        {
+            return new { success = false, message = "撤销失败: " + e.Message };
+        }
+    }
+
+    /// <summary>
     /// 餐补提醒
     /// 每月24，25，26号14点执行
     /// </summary>

@@ -1102,8 +1102,8 @@ ORDER BY attendancedate::date";
                 TO_CHAR(attendancedate, 'YYYY-MM') AS YearMonth,
                 SUM(workhours) AS TotalHours
             FROM attendancerecordday
-            WHERE attendancedate >= CURRENT_DATE - INTERVAL '23 months'
-              AND attendancedate < CURRENT_DATE + INTERVAL '1 month'
+            WHERE attendancedate >= date_trunc('month', CURRENT_DATE) - INTERVAL '23 months'
+              AND attendancedate < date_trunc('month', CURRENT_DATE) + INTERVAL '1 month'
             GROUP BY TO_CHAR(attendancedate, 'YYYY-MM')
             ORDER BY YearMonth";
         var yearlyCompareRaw = dbConnection.Query<(string YearMonth, double TotalHours)>(sqlYearlyCompare);
@@ -1288,21 +1288,32 @@ limit 10;";
             .Query<(string id, string date, string contractunit, string start, string end, string duration, string
                 status)>(sqlforovertimerecord).ToList();
 
-        if (!overtimerecord.Exists(e => e.date == DateTime.Now.ToString("yyyy-MM-dd")))
+        var todayStr = DateTime.Now.ToString("yyyy-MM-dd");
+        if (!overtimerecord.Exists(e => e.date == todayStr))
         {
-            overtimerecord.RemoveAt(overtimerecord.Count - 1);
-            overtimerecord.Add(
-                (
-                    Guid.NewGuid().ToString(),
-                    DateTime.Now.ToString("yyyy-MM-dd"),
-                    "待定",
-                    pmisInfo.OverStartTime,
-                    pmisInfo.OverEndTime,
-                    (DateTime.Parse(DateTime.Now.ToString("yyyy-MM-dd") + " " + pmisInfo.OverEndTime) -
-                     DateTime.Parse(DateTime.Now.ToString("yyyy-MM-dd") + " " + pmisInfo.OverStartTime)).TotalHours
-                    .ToString(),
-                    "待申请"
-                ));
+            // 列表已满 10 条时移除最早的一条。原来的 RemoveAt(Count - 1) 在列表为空时 index = -1 会越界抛异常。
+            if (overtimerecord.Count >= 10)
+            {
+                overtimerecord.RemoveAt(overtimerecord.Count - 1);
+            }
+
+            // 加班起止时间未配置或格式非法时无法计算时长，跳过"待申请"占位，避免 DateTime.Parse 抛异常。
+            if (!string.IsNullOrWhiteSpace(pmisInfo.OverStartTime) &&
+                !string.IsNullOrWhiteSpace(pmisInfo.OverEndTime) &&
+                DateTime.TryParse(todayStr + " " + pmisInfo.OverEndTime, out var overEndTime) &&
+                DateTime.TryParse(todayStr + " " + pmisInfo.OverStartTime, out var overStartTime))
+            {
+                overtimerecord.Add(
+                    (
+                        Guid.NewGuid().ToString(),
+                        todayStr,
+                        "待定",
+                        pmisInfo.OverStartTime,
+                        pmisInfo.OverEndTime,
+                        (overEndTime - overStartTime).TotalHours.ToString(),
+                        "待申请"
+                    ));
+            }
         }
 
         return new

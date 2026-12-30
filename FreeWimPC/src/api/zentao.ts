@@ -111,3 +111,28 @@ export async function updateTaskContent(input: {
 export async function syncZentaoTasks() {
   return api.get<boolean>('/api/PmisAndZentao/GetZentaoTask')
 }
+
+// 查询当前是否处于演练模式（true = 不会提交到 PMIS）
+export async function getOvertimeSubmitMode() {
+  return api.get<{ dryRun: boolean; message: string }>('/api/ZentaoTask/GetOvertimeSubmitMode')
+}
+
+// 提交指定日期的加班申请
+// 任务由后端自动挑选：优先标记(ispriority=1)优先，其次剩余工时(timeleft)最多的
+export async function applyOvertimeWork(workDate: string) {
+  return api.post<{
+    success: boolean
+    message: string
+    taskId?: number
+    taskName?: string
+    orderId?: string
+  }>('/api/ZentaoTask/ApplyOvertimeWork', { workDate })
+}
+
+// 撤销 PMIS 上已提交的加班申请单
+export async function withdrawOvertimeWork(workDate: string) {
+  return api.post<{
+    success: boolean
+    message: string
+  }>('/api/ZentaoTask/WithdrawOvertimeWork', { workDate })
+}
