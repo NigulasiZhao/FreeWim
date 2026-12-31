@@ -1609,6 +1609,11 @@ LIMIT 20;";
     [Description("创建自动打卡计划")]
     public object CreateAutoCheckIn(AutoCheckInInput input)
     {
+        // 开发/演示环境可用 DisableAutoCheckIn=true 阻止创建真实一次性打卡任务
+        // （DisableScheduledJobs 只停周期任务注册，挡不住 BackgroundJob.Schedule 的一次性任务）。默认 false，线上行为不变。
+        if (configuration.GetValue<bool>("DisableAutoCheckIn", false))
+            return new { flag = false, jobId = "", SelectTime = input.SelectTime, message = "当前已开启打卡创建保护（DisableAutoCheckIn），未创建真实打卡任务" };
+
         if (input.SelectTime != null)
         {
             if (input.SelectTime < DateTime.Now)

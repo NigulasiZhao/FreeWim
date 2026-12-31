@@ -62,3 +62,8 @@ FreeWimPC/dist/
 *.jpg
 *.png
 *.tmp
+
+# PWA & logo icons must be tracked despite *.png rule above
+!FreeWimAPP/public/**/*.png
+!FreeWimPC/public/**/*.png
+!FreeWim/FreeWim/wwwroot/views/**/*.png

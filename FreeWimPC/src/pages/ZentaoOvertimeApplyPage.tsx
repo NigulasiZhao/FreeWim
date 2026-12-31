@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/radix-switch'
 import { Calendar, RangeValue } from '@/components/ui/calendar'
+import { toast, confirmDialog } from '@/components/ui/feedback'
 import DataTable, { type DataTableColumn } from '@/components/ui/data-table'
 import { restoreOverTimeWork } from '@/api/overtime'
 import {
@@ -125,12 +126,12 @@ const DetailModal = ({
       const results = await Promise.all(tasks)
       const failed = results.find(r => !r.success)
       if (failed) {
-        alert(failed.message)
+        toast.error(failed.message || '保存失败')
         return
       }
       onSaved()
     } catch (e) {
-      alert('保存失败: ' + (e as Error).message)
+      toast.error('保存失败: ' + (e as Error).message)
     } finally {
       setSaving(false)
     }
@@ -423,9 +424,11 @@ export function ZentaoOvertimeApplyPage() {
   // 提交加班申请（后端自动挑任务，会真实提交到 PMIS 审批）
   const handleApplyOvertime = async (group: TaskGroup) => {
     if (operatingId !== null || !group.estStarted) return
-    const ok = window.confirm(
-      `确认提交 ${group.estStarted} 的加班申请？\n\n系统会自动挑选任务（优先标记优先，其次剩余工时最多），并提交到 PMIS 审批。`
-    )
+    const ok = await confirmDialog({
+      title: `确认提交 ${group.estStarted} 的加班申请？`,
+      message: '系统会自动挑选任务（优先标记优先，其次剩余工时最多），并提交到 PMIS 审批。',
+      confirmText: '提交申请',
+    })
     if (!ok) return
     setOperatingId(group.estStarted)
     try {
@@ -433,10 +436,10 @@ export function ZentaoOvertimeApplyPage() {
       if (res?.success) {
         fetchData(dateRange, page)
       } else {
-        alert(res?.message || '申请失败')
+        toast.error(res?.message || '申请失败')
       }
     } catch (e) {
-      alert('申请失败: ' + (e as Error).message)
+      toast.error('申请失败: ' + (e as Error).message)
     } finally {
       setOperatingId(null)
     }
@@ -445,9 +448,12 @@ export function ZentaoOvertimeApplyPage() {
   // 撤销已提交的加班申请（会在 PMIS 上作废该申请单）
   const handleWithdrawOvertime = async (group: TaskGroup) => {
     if (operatingId !== null || !group.estStarted) return
-    const ok = window.confirm(
-      `确认撤销 ${group.estStarted} 已提交的加班申请？\n\n该操作会在 PMIS 上作废该申请单。`
-    )
+    const ok = await confirmDialog({
+      title: `确认撤销 ${group.estStarted} 已提交的加班申请？`,
+      message: '该操作会在 PMIS 上作废该申请单。',
+      confirmText: '确认撤销',
+      destructive: true,
+    })
     if (!ok) return
     setOperatingId(group.estStarted)
     try {
@@ -455,10 +461,10 @@ export function ZentaoOvertimeApplyPage() {
       if (res?.success) {
         fetchData(dateRange, page)
       } else {
-        alert(res?.message || '撤销失败')
+        toast.error(res?.message || '撤销失败')
       }
     } catch (e) {
-      alert('撤销失败: ' + (e as Error).message)
+      toast.error('撤销失败: ' + (e as Error).message)
     } finally {
       setOperatingId(null)
     }
@@ -472,10 +478,10 @@ export function ZentaoOvertimeApplyPage() {
       if (res && res.rowsCount >= 0) {
         fetchData(dateRange, page)
       } else {
-        alert(res?.message || '恢复失败')
+        toast.error(res?.message || '恢复失败')
       }
     } catch (e) {
-      alert('恢复失败: ' + (e as Error).message)
+      toast.error('恢复失败: ' + (e as Error).message)
     } finally {
       setOperatingId(null)
     }
