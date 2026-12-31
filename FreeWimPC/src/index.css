@@ -4,89 +4,99 @@
 
 @layer base {
   :root {
-    /* 配色方案 v2 - 明显的蓝灰色调 */
-    /* 主背景 - 明显的蓝灰色，减少纯白疲劳 */
-    --background: 215 30% 92%;
-    --foreground: 222 47% 11%;
+    /* FreeWim Apple / Liquid Glass palette */
+    --background: 220 20% 95%;
+    --foreground: 240 6% 10%;
 
-    /* 卡片 - 带微蓝色的白，不是纯白 */
-    --card: 210 20% 98%;
-    --card-foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 10%;
 
-    /* 弹出层 */
-    --popover: 210 20% 98%;
-    --popover-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 6% 10%;
 
-    /* 主色 - 深蓝紫，更有辨识度 */
-    --primary: 235 75% 50%;
+    /* Apple System Blue #007AFF */
+    --primary: 211 100% 50%;
     --primary-foreground: 0 0% 100%;
 
-    /* 次要色 - 带蓝调的灰 */
-    --secondary: 215 25% 88%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 240 5% 92%;
+    --secondary-foreground: 240 6% 10%;
 
-    /* 柔和色 - 用于背景块和hover */
-    --muted: 215 30% 85%;
-    --muted-foreground: 215 20% 35%;
+    --muted: 240 5% 93%;
+    --muted-foreground: 240 4% 40%;
 
-    /* 强调色 - 橙色，用于突出重点 */
-    --accent: 25 95% 53%;
-    --accent-foreground: 0 0% 100%;
+    /* shadcn accent used for hover fills */
+    --accent: 240 5% 91%;
+    --accent-foreground: 240 6% 10%;
 
-    /* 危险/错误 - 鲜明的红 */
-    --destructive: 0 75% 50%;
+    --destructive: 3 100% 59%;
     --destructive-foreground: 0 0% 100%;
 
-    /* 边框 - 明显的蓝灰色边框 */
-    --border: 215 30% 78%;
-    --input: 215 30% 85%;
-    --ring: 235 75% 50%;
+    --border: 240 5% 87%;
+    --input: 240 5% 85%;
+    --ring: 211 100% 50%;
 
-    /* 圆角 */
-    --radius: 0.5rem;
+    --radius: 0.875rem;
 
-    /* 语义色彩 */
-    --success: 152 60% 40%;
-    --warning: 38 92% 50%;
-    --info: 198 75% 50%;
+    --success: 142 69% 45%;
+    --warning: 35 100% 50%;
+    --info: 211 100% 50%;
+
+    /* Liquid Glass variables (light) */
+    --lg-card-bg: rgba(255, 255, 255, 0.64);
+    --lg-bar-bg: rgba(255, 255, 255, 0.66);
+    --lg-drawer-bg: rgba(248, 250, 255, 0.74);
+    --lg-pill-bg: rgba(255, 255, 255, 0.78);
+    --lg-blur: blur(24px) saturate(190%);
+    --lg-blur-thick: blur(36px) saturate(210%);
+    --lg-rim: rgba(255, 255, 255, 0.82);
+    --lg-rim-soft: rgba(255, 255, 255, 0.34);
+    --lg-inner-top: inset 0 1px 0.5px rgba(255, 255, 255, 0.88), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.40);
+    --lg-shadow-card: 0 0.5px 1px rgba(15, 23, 42, 0.03), 0 10px 30px rgba(30, 50, 90, 0.06);
+    --lg-shadow-float: 0 12px 36px rgba(15, 35, 80, 0.13), 0 2px 8px rgba(15, 35, 80, 0.06), inset 0 1px 0.5px rgba(255, 255, 255, 0.88);
   }
 
   .dark {
-    /* 深色模式 - 深邃的蓝黑色调 */
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
+    --background: 228 24% 5%;
+    --foreground: 240 11% 96%;
 
-    --card: 222 47% 9%;
-    --card-foreground: 210 40% 98%;
+    --card: 228 16% 12%;
+    --card-foreground: 240 11% 96%;
 
-    --popover: 222 47% 9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 228 16% 12%;
+    --popover-foreground: 240 11% 96%;
 
-    /* 深色主色 - 保持蓝紫色调但更亮 */
-    --primary: 235 80% 60%;
+    --primary: 211 100% 52%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 217 33% 14%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 228 12% 18%;
+    --secondary-foreground: 240 11% 96%;
 
-    --muted: 217 33% 14%;
-    --muted-foreground: 215 16% 60%;
+    --muted: 228 12% 17%;
+    --muted-foreground: 228 8% 66%;
 
-    /* 深色强调色 */
-    --accent: 25 90% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 228 10% 21%;
+    --accent-foreground: 240 11% 96%;
 
-    --destructive: 0 65% 45%;
+    --destructive: 3 100% 61%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 235 80% 60%;
+    --border: 228 10% 24%;
+    --input: 228 10% 24%;
+    --ring: 211 100% 52%;
 
-    /* 深色语义色 */
-    --success: 152 55% 45%;
-    --warning: 38 85% 55%;
-    --info: 198 70% 50%;
+    --success: 142 69% 55%;
+    --warning: 35 100% 58%;
+    --info: 211 100% 60%;
+
+    --lg-card-bg: rgba(32, 36, 46, 0.58);
+    --lg-bar-bg: rgba(24, 27, 36, 0.64);
+    --lg-drawer-bg: rgba(22, 25, 34, 0.76);
+    --lg-pill-bg: rgba(52, 56, 68, 0.72);
+    --lg-rim: rgba(255, 255, 255, 0.22);
+    --lg-rim-soft: rgba(255, 255, 255, 0.10);
+    --lg-inner-top: inset 0 1px 0.5px rgba(255, 255, 255, 0.22), inset 0 -0.5px 0.5px rgba(255, 255, 255, 0.06);
+    --lg-shadow-card: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --lg-shadow-float: 0 16px 40px rgba(0, 0, 0, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.20);
   }
 }
 
@@ -95,113 +105,197 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
 
-/* Custom scrollbar */
+@layer components {
+  .card-shadow {
+    box-shadow: 0 1px 3px hsl(var(--foreground) / 0.06), 0 1px 2px hsl(var(--foreground) / 0.04);
+  }
+  .card-shadow-hover {
+    box-shadow: 0 4px 10px hsl(var(--foreground) / 0.07), 0 2px 4px hsl(var(--foreground) / 0.05);
+  }
+  .table-row-stripe:nth-child(even) {
+    background-color: hsl(var(--muted) / 0.35);
+  }
+  .table-row-hover:hover {
+    background-color: hsl(var(--primary) / 0.05);
+  }
+  .status-success {
+    background-color: hsl(142 69% 45% / 0.12);
+    color: hsl(142 69% 30%);
+    border: 1px solid hsl(142 69% 45% / 0.2);
+  }
+  .status-warning {
+    background-color: hsl(35 100% 50% / 0.13);
+    color: hsl(30 90% 38%);
+    border: 1px solid hsl(35 100% 50% / 0.22);
+  }
+  .status-danger {
+    background-color: hsl(3 100% 59% / 0.11);
+    color: hsl(3 85% 46%);
+    border: 1px solid hsl(3 100% 59% / 0.2);
+  }
+  .status-info {
+    background-color: hsl(211 100% 50% / 0.11);
+    color: hsl(211 100% 42%);
+    border: 1px solid hsl(211 100% 50% / 0.2);
+  }
+  .dark .status-success {
+    background-color: hsl(142 69% 55% / 0.18);
+    color: hsl(142 75% 68%);
+    border-color: hsl(142 69% 55% / 0.3);
+  }
+  .dark .status-warning {
+    background-color: hsl(35 100% 58% / 0.2);
+    color: hsl(35 100% 70%);
+    border-color: hsl(35 100% 58% / 0.3);
+  }
+  .dark .status-danger {
+    background-color: hsl(3 100% 61% / 0.2);
+    color: hsl(3 100% 74%);
+    border-color: hsl(3 100% 61% / 0.3);
+  }
+  .dark .status-info {
+    background-color: hsl(211 100% 60% / 0.2);
+    color: hsl(211 100% 72%);
+    border-color: hsl(211 100% 60% / 0.3);
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--muted-foreground) / 0.3);
-  border-radius: 4px;
+  background: hsl(var(--muted-foreground) / 0.25);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.45); }
+
+/* =====================================================================
+   Unlayered rules below take precedence over Tailwind's layered utilities.
+   ===================================================================== */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  background-color: #EEF2F8;
+  background-image:
+    radial-gradient(60% 50% at 8% 0%, rgba(0, 122, 255, 0.14), transparent 70%),
+    radial-gradient(50% 45% at 92% 10%, rgba(90, 200, 250, 0.14), transparent 70%),
+    radial-gradient(65% 55% at 50% 100%, rgba(175, 82, 222, 0.10), transparent 74%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: hsl(var(--foreground));
+}
+.dark body {
+  background-color: #070910;
+  background-image:
+    radial-gradient(60% 50% at 10% 0%, rgba(10, 132, 255, 0.22), transparent 72%),
+    radial-gradient(50% 45% at 92% 16%, rgba(48, 209, 88, 0.09), transparent 70%),
+    radial-gradient(65% 55% at 50% 100%, rgba(191, 90, 242, 0.14), transparent 74%);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
+.lg-glass {
+  position: relative;
+}
+.lg-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  padding: 1px;
+  background: linear-gradient(145deg, var(--lg-rim), rgba(255,255,255,0.08) 38%, rgba(255,255,255,0.03) 62%, var(--lg-rim-soft));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.lg-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--lg-active, 0);
+  transition: opacity 0.32s ease;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0px), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 72%);
+  mix-blend-mode: screen;
+}
+.dark .lg-glass::after {
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0px), rgba(150, 205, 255, 0.16), rgba(255, 255, 255, 0) 72%);
 }
 
-/* Reduce motion */
+.lg-card {
+  background-color: var(--lg-card-bg) !important;
+  backdrop-filter: var(--lg-blur);
+  -webkit-backdrop-filter: var(--lg-blur);
+  border-radius: 20px;
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow: var(--lg-shadow-card) !important;
+}
+.dark .lg-card {
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.lg-bar {
+  background: var(--lg-bar-bg);
+  backdrop-filter: var(--lg-blur-thick);
+  -webkit-backdrop-filter: var(--lg-blur-thick);
+  box-shadow: var(--lg-shadow-float);
+  border: 0.5px solid rgba(255, 255, 255, 0.28);
+}
+.dark .lg-bar {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.lg-drawer {
+  background: var(--lg-drawer-bg);
+  backdrop-filter: var(--lg-blur-thick);
+  -webkit-backdrop-filter: var(--lg-blur-thick);
+  box-shadow: 0 24px 64px rgba(15, 25, 60, 0.22), var(--lg-inner-top);
+  border: 0.5px solid rgba(255, 255, 255, 0.34);
+}
+.dark .lg-drawer {
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+thead th { font-weight: 600 !important; }
+table { border-collapse: separate; border-spacing: 0; }
+
+input, select, textarea { font-family: inherit; }
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
-
-/* ===== 增强样式 ===== */
-
-/* 卡片阴影 - 更有层次感 */
-@layer components {
-  .card-shadow {
-    box-shadow: 0 1px 3px hsl(var(--foreground) / 0.08), 0 1px 2px hsl(var(--foreground) / 0.06);
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --lg-card-bg: #FFFFFF;
+    --lg-bar-bg: #FFFFFF;
+    --lg-drawer-bg: #FFFFFF;
+    --lg-pill-bg: #FFFFFF;
   }
-
-  .card-shadow-hover {
-    box-shadow: 0 4px 6px hsl(var(--foreground) / 0.08), 0 2px 4px hsl(var(--foreground) / 0.06);
+  .dark {
+    --lg-card-bg: #1C1C1E;
+    --lg-bar-bg: #1C1C1E;
+    --lg-drawer-bg: #1C1C1E;
+    --lg-pill-bg: #2C2C2E;
   }
-
-  /* 表格行交替色 */
-  .table-row-stripe:nth-child(even) {
-    background-color: hsl(var(--muted) / 0.4);
-  }
-
-  /* 表格行悬停 */
-  .table-row-hover:hover {
-    background-color: hsl(var(--primary) / 0.05);
-  }
-
-  /* 状态标签 - 成功 */
-  .status-success {
-    background-color: hsl(152 60% 40% / 0.12);
-    color: hsl(152 60% 35%);
-    border: 1px solid hsl(152 60% 40% / 0.2);
-  }
-
-  /* 状态标签 - 警告 */
-  .status-warning {
-    background-color: hsl(38 92% 50% / 0.12);
-    color: hsl(38 92% 45%);
-    border: 1px solid hsl(38 92% 50% / 0.2);
-  }
-
-  /* 状态标签 - 危险 */
-  .status-danger {
-    background-color: hsl(0 75% 50% / 0.12);
-    color: hsl(0 75% 45%);
-    border: 1px solid hsl(0 75% 50% / 0.2);
-  }
-
-  /* 状态标签 - 信息 */
-  .status-info {
-    background-color: hsl(198 75% 50% / 0.12);
-    color: hsl(198 75% 45%);
-    border: 1px solid hsl(198 75% 50% / 0.2);
-  }
-
-  /* 深色模式状态标签 */
-  .dark .status-success {
-    background-color: hsl(152 55% 45% / 0.2);
-    color: hsl(152 55% 60%);
-    border-color: hsl(152 55% 45% / 0.3);
-  }
-
-  .dark .status-warning {
-    background-color: hsl(38 85% 55% / 0.2);
-    color: hsl(38 85% 65%);
-    border-color: hsl(38 85% 55% / 0.3);
-  }
-
-  .dark .status-danger {
-    background-color: hsl(0 65% 45% / 0.2);
-    color: hsl(0 65% 60%);
-    border-color: hsl(0 65% 45% / 0.3);
-  }
-
-  .dark .status-info {
-    background-color: hsl(198 70% 50% / 0.2);
-    color: hsl(198 70% 65%);
-    border-color: hsl(198 70% 50% / 0.3);
-  }
+  .lg-card, .lg-bar, .lg-drawer { backdrop-filter: none !important; }
+  .lg-glass::before, .lg-glass::after { display: none !important; }
+}
+@media (prefers-contrast: more) {
+  .lg-card, .lg-bar, .lg-drawer { border-width: 1px !important; }
 }

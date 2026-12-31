@@ -4,6 +4,7 @@ import { Search, FileText, Loader2, X, Bot, Download } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Calendar, RangeValue } from '@/components/ui/calendar'
+import { toast } from '@/components/ui/feedback'
 
 interface TaskItem {
   project: string
@@ -139,7 +140,7 @@ export function ZentaoTaskTestPage() {
       URL.revokeObjectURL(url)
     } catch (e) {
       console.error('Export failed:', e)
-      alert('导出失败: ' + (e as Error).message)
+      toast.error('导出失败: ' + (e as Error).message)
     } finally {
       setExporting(false)
     }

@@ -121,6 +121,107 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseCors("AllowAll");
+
+// 局域网演示只读护栏（LanDemoReadOnly，默认 false 不影响线上）：
+// 开启后，仅限制非本机（非回环且非本机网卡 IP）的访客；本机 localhost / 本机 IP 访问行为完全不变。
+// 访客禁止访问后台面板、token 明文接口、触发外部写入/打卡/推送的接口；非 GET 的 /api 请求仅放行白名单只读查询。
+if (app.Configuration.GetValue<bool>("LanDemoReadOnly", false))
+{
+    var localIps = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "127.0.0.1", "::1", "0.0.0.0" };
+    foreach (var ni in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+    {
+        if (ni.OperationalStatus != System.Net.NetworkInformation.OperationalStatus.Up) continue;
+        foreach (var ua in ni.GetIPProperties().UnicastAddresses)
+        {
+            if (ua.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                localIps.Add(ua.Address.ToString());
+        }
+    }
+
+    string[] blockedPrefixes =
+    {
+        "/hangfire", "/mcp", "/scalar", "/openapi",
+        "/api/AutoWeixinTest", "/api/EventInfo"
+    };
+
+    HashSet<string> blockedPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // Token 明文泄露风险
+        "/api/PmisAndZentao/GetZentaoToken",
+        "/api/PmisAndZentao/GetPmisAdminToken",
+        "/api/AsusRouter/GetAsusRouterTokenAsync",
+        // 写库 / 外部提交 / 推送 / 打卡 / 触发任务等 GET 副作用接口
+        "/api/PmisAndZentao/GetZentaoTask",
+        "/api/PmisAndZentao/FinishTask",
+        "/api/PmisAndZentao/TaskDescriptionComplete",
+        "/api/PmisAndZentao/CommitWorkLogByDate",
+        "/api/PmisAndZentao/PushMessage",
+        "/api/PmisAndZentao/SubmitOvertime",
+        "/api/PmisAndZentao/GetWeekWork",
+        "/api/AttendanceRecord/RangeAction",
+        "/api/AttendanceRecord/RangeActionTest",
+        "/api/Gogs/GogsPush",
+        "/api/Gogs/GitLabPush",
+        "/api/Gogs/GitHubPush",
+        "/api/Gogs/GitPushTriggerJenkins",
+        "/api/AsusRouter/SyncNetworkDevicesAsync",
+        "/api/SpeedTest/Index"
+    };
+
+    // 允许局域网访客调用的只读 POST 查询接口白名单（其余非 GET 一律拒绝）
+    HashSet<string> allowedPostPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/api/PmisAndZentao/ExportOaWorkoverTime",
+        "/api/PmisAndZentao/QueryJobUserWorkSum",
+        "/api/PmisAndZentao/QueryUserWorkSumDetail",
+        "/api/PmisAndZentao/QueryJobUserWorkWeekSum",
+        "/api/PmisAndZentao/QueryUserWorkWeekSumDetail",
+        "/api/PmisAndZentao/QueryDailyReportSummary",
+        "/api/PmisAndZentao/QueryWeeklyReportSummary",
+        "/api/AttendanceRecord/WorkingOvertimeOnWeekends",
+        "/api/AttendanceRecord/RankingOfWorkingHours",
+        "/api/AttendanceRecord/AdvancedWorkHoursStatistics",
+        "/api/AttendanceRecord/AttendanceAbnormalSummary",
+        "/api/AttendanceRecord/AttendanceAbnormalDetail",
+        "/api/AttendanceRecord/GetUserClockInDetails",
+        "/api/ZentaoTask/ExportToExcel",
+        "/api/Overtime/QueryOvertimePlan",
+        "/api/Leave/QueryLeaveApply",
+        "/api/Leave/QueryLeaveStatAbnormal"
+    };
+
+    app.Use(async (context, next) =>
+    {
+        var remoteIp = context.Connection.RemoteIpAddress?.ToString();
+        var isLocal = remoteIp != null && localIps.Contains(remoteIp);
+        if (!isLocal)
+        {
+            var path = (context.Request.Path.Value ?? string.Empty).TrimEnd('/');
+            var isApi = path.StartsWith("/api", StringComparison.OrdinalIgnoreCase);
+
+            var blockedByPrefix = blockedPrefixes.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+            var blockedByExact = blockedPaths.Contains(path);
+            var blockedByMethod = !HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method)
+                                  && (!isApi || !allowedPostPaths.Contains(path));
+
+            if (blockedByPrefix || blockedByExact || blockedByMethod)
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                context.Response.ContentType = "application/json; charset=utf-8";
+                context.Response.Headers["X-Lan-Readonly"] = "1";
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    flag = false,
+                    message = "局域网演示模式：访客为只读权限，后台面板与写入/打卡/敏感接口已对本机以外访问禁用"
+                });
+                return;
+            }
+        }
+
+        await next(context);
+    });
+}
 // Configure the HTTP request pipeline.
 // if (app.Environment.IsDevelopment())
 // {
@@ -140,35 +241,49 @@ app.UseAuthorization();
 app.MapControllers();
 app.UseDefaultFiles(); // 支持默认文档，比如 index.html
 app.UseStaticFiles(); // 启用 wwwroot 文件夹
+
+// 直接读取真实 WebRoot（项目根 wwwroot），避免 dotnet run 时误读 bin 输出目录下的过期副本
+var webRootPath = app.Environment.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot");
+
 app.MapGet("/dashboard", async context =>
 {
     context.Response.ContentType = "text/html";
-    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views", "dashboard"), "index.html"));
+    context.Response.Headers.CacheControl = "no-cache";
+    await context.Response.SendFileAsync(Path.Combine(webRootPath, "views", "dashboard", "index.html"));
 });
 app.MapGet("/daka", async context =>
 {
     context.Response.ContentType = "text/html";
-    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views"), "AttendanceApplication.html"));
+    await context.Response.SendFileAsync(Path.Combine(webRootPath, "views", "AttendanceApplication.html"));
 });
 app.MapGet("/network", async context =>
 {
     context.Response.ContentType = "text/html";
-    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views"), "NetworkDashboard.html"));
+    await context.Response.SendFileAsync(Path.Combine(webRootPath, "views", "NetworkDashboard.html"));
 });
 app.MapGet("/trafficstatistics", async context =>
 {
     context.Response.ContentType = "text/html";
-    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views"), "TrafficMonitoring.html"));
+    await context.Response.SendFileAsync(Path.Combine(webRootPath, "views", "TrafficMonitoring.html"));
 });
 app.MapGet("/annualreport", async context =>
 {
     context.Response.ContentType = "text/html";
-    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views"), "AnnualReport.html"));
+    await context.Response.SendFileAsync(Path.Combine(webRootPath, "views", "AnnualReport.html"));
 });
 app.MapGet("/app", async context =>
 {
     context.Response.ContentType = "text/html";
-    await context.Response.SendFileAsync(Path.Combine(Path.Combine(AppContext.BaseDirectory, "wwwroot", "views", "overtime_leave_query"), "index.html"));
+    context.Response.Headers.CacheControl = "no-cache";
+    await context.Response.SendFileAsync(Path.Combine(webRootPath, "views", "overtime_leave_query", "index.html"));
+});
+// 根路径提供移动端 Service Worker，使 PWA 可覆盖 /app（start_url=/app, scope=/）
+app.MapGet("/sw.js", async context =>
+{
+    context.Response.ContentType = "application/javascript";
+    context.Response.Headers["Service-Worker-Allowed"] = "/";
+    context.Response.Headers.CacheControl = "no-cache";
+    await context.Response.SendFileAsync(Path.Combine(webRootPath, "views", "overtime_leave_query", "sw.js"));
 });
 app.MapGet("/", () => Results.Redirect("/scalar"));
 app.MapMcp("mcp");

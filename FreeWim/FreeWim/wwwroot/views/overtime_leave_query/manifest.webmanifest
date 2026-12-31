@@ -1,0 +1,74 @@
+{
+  "id": "/app",
+  "name": "FreeWim · 解放自 WIM",
+  "short_name": "FreeWim",
+  "description": "考勤、加班、工时与禅道工单的随身工作台",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F2F7",
+  "theme_color": "#F2F2F7",
+  "categories": [
+    "productivity",
+    "business",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/views/overtime_leave_query/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/views/overtime_leave_query/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/views/overtime_leave_query/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "打卡记录查询",
+      "short_name": "打卡",
+      "url": "/app?tab=punch",
+      "icons": [
+        {
+          "src": "/views/overtime_leave_query/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "加班与调休",
+      "short_name": "加班",
+      "url": "/app?tab=ot",
+      "icons": [
+        {
+          "src": "/views/overtime_leave_query/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "工时与报告",
+      "short_name": "工时",
+      "url": "/app?tab=hours",
+      "icons": [
+        {
+          "src": "/views/overtime_leave_query/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

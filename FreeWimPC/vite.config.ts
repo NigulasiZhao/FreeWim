@@ -13,6 +13,14 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, '../FreeWim/FreeWim/wwwroot/views/dashboard'),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          echarts: ['echarts'],
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+        },
+      },
+    },
   },
   server: {
     port: 3000,

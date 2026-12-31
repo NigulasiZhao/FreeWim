@@ -6,7 +6,14 @@ export default defineConfig({
   base: '/views/overtime_leave_query/',
   build: {
     outDir: '../FreeWim/FreeWim/wwwroot/views/overtime_leave_query',
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          echarts: ['echarts']
+        }
+      }
+    }
   },
   server: {
     port: 5173,

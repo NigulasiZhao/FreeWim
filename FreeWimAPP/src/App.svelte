@@ -1,4 +1,6 @@
 <script>
+  import { onMount } from 'svelte';
+  import { createSpring } from './lib/motion/spring.js';
   import OvertimeLeavePage from './lib/pages/OvertimeLeavePage.svelte';
   import WorkHoursPage from './lib/pages/WorkHoursPage.svelte';
   import ZentaoApplyPage from './lib/pages/ZentaoApplyPage.svelte';
@@ -6,7 +8,59 @@
   import PunchCardPage from './lib/pages/PunchCardPage.svelte';
   import DashboardPage from './lib/pages/DashboardPage.svelte';
 
-  let activeTab = $state('dash'); // 'dash' | 'punch' | 'ot' | 'hours' | 'report' | 'me'
+  const VALID_TABS = ['dash', 'punch', 'ot', 'hours', 'report', 'me'];
+  const initialTab = (() => {
+    try { const q = new URLSearchParams(window.location.search).get('tab'); if (q && VALID_TABS.includes(q)) return q; } catch {}
+    return 'dash';
+  })();
+  let activeTab = $state(initialTab);
+  let barEl = $state(null);
+  let thumbEl = $state(null);
+  let curW = 0;
+  let thumbReady = false;
+  const xSpring = createSpring({
+    value: 0, response: 0.42, damping: 0.78,
+    onUpdate: (x) => renderThumb(x)
+  });
+  function renderThumb(x) {
+    if (!thumbEl || !curW) return;
+    const v = xSpring.velocity;
+    const stretch = Math.max(-0.12, Math.min(0.18, v / 4800));
+    const sx = 1 + stretch;
+    const sy = 1 - stretch * 0.4;
+    const left = x - (curW * sx) / 2;
+    thumbEl.style.width = curW + 'px';
+    thumbEl.style.transform = 'translate3d(' + left.toFixed(2) + 'px,0,0) scale(1,' + sy.toFixed(4) + ')';
+  }
+  function measureThumb(animate) {
+    if (!barEl) return;
+    const items = barEl.querySelectorAll('.tab-item');
+    const idx = tabs.findIndex((t) => t.id === activeTab);
+    const el = items[idx];
+    if (!el) return;
+    curW = Math.max(32, el.offsetWidth - 8);
+    const cx = el.offsetLeft + el.offsetWidth / 2;
+    if (animate && thumbReady) xSpring.animateTo(cx, { velocity: xSpring.velocity });
+    else { xSpring.setImmediate(cx, 0); renderThumb(cx); }
+    thumbReady = true;
+  }
+  $effect(() => { activeTab; measureThumb(true); });
+  function setActiveTab(id) {
+    activeTab = id;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', id);
+      window.history.replaceState(window.history.state, '', url);
+    } catch {}
+  }
+  onMount(() => {
+    measureThumb(false);
+    const ro = new ResizeObserver(() => measureThumb(false));
+    if (barEl) ro.observe(barEl);
+    const onSwitch = (e) => { const id = e && e.detail && (e.detail.tab || e.detail); if (VALID_TABS.includes(id)) setActiveTab(id); };
+    window.addEventListener('freewim:switch-tab', onSwitch);
+    return () => { ro.disconnect(); xSpring.stop(); window.removeEventListener('freewim:switch-tab', onSwitch); };
+  });
 
   const tabs = [
     {
@@ -42,6 +96,7 @@
   ];
 </script>
 
+
 <div class="app-shell">
   <!-- Page Content -->
   <div class="page-content">
@@ -61,12 +116,13 @@
   </div>
 
   <!-- Bottom Tab Bar -->
-  <nav class="tab-bar">
+  <nav class="tab-bar" bind:this={barEl}>
+    <div class="lg-tab-thumb" bind:this={thumbEl} aria-hidden="true"></div>
     {#each tabs as tab}
       <button
         class="tab-item"
         class:active={activeTab === tab.id}
-        onclick={() => (activeTab = tab.id)}
+        onclick={() => setActiveTab(tab.id)}
       >
         <span class="tab-icon">{@html tab.icon}</span>
         <span class="tab-label">{tab.label}</span>
@@ -76,109 +132,18 @@
 </div>
 
 <style>
-  :global(*) {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
-  :global(html), :global(body) {
-    height: 100%;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: #F8FAFC;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  .app-shell {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
-    background: #F8FAFC;
-    overflow: hidden;
-  }
-
-  .page-content {
-    flex: 1;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* Bottom Tab Bar */
-  .tab-bar {
-    display: flex;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    padding: 6px 8px;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0));
-    flex-shrink: 0;
-    z-index: 100;
-    position: relative;
-  }
-
-  .tab-bar::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.15), transparent);
-  }
-
-  .tab-item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 5px 2px;
-    border: none;
-    background: transparent;
-    color: #94A3B8;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    -webkit-tap-highlight-color: transparent;
-    min-height: 48px;
-    border-radius: 10px;
-    position: relative;
-  }
-
-  .tab-item:hover {
-    color: #818CF8;
-  }
-
-  .tab-item.active {
-    color: #6366F1;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.06));
-    box-shadow: 0 3px 10px rgba(99, 102, 241, 0.12);
-  }
-
-  .tab-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-
-  .tab-item.active .tab-icon {
-    transform: scale(1.1);
-    filter: drop-shadow(0 1px 3px rgba(99, 102, 241, 0.25));
-  }
-
-  .tab-label {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    transition: all 0.2s ease;
-  }
-
-  .tab-item.active .tab-label {
-    color: #6366F1;
-    font-weight: 700;
-  }
+  :global(*) { box-sizing: border-box; margin: 0; padding: 0; }
+  :global(html), :global(body) { height: 100%; font-family: var(--a-font); background: var(--a-bg); color: var(--a-label); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent; }
+  .app-shell { position: relative; display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 960px; margin: 0 auto; background: transparent; overflow: hidden; }
+  .page-content { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  .tab-bar { position: absolute; left: 14px; right: 14px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; background: var(--a-tabbar-bg); backdrop-filter: var(--lg-blur-thick); -webkit-backdrop-filter: var(--lg-blur-thick); border-radius: 999px; border: 0.5px solid rgba(255,255,255,0.28); box-shadow: var(--lg-shadow-float); padding: 6px; margin: 0; z-index: 100; }
+  .lg-tab-thumb { position: absolute; top: 6px; height: calc(100% - 12px); left: 0; border-radius: 999px; background: var(--lg-thumb-bg); backdrop-filter: blur(14px) saturate(180%); -webkit-backdrop-filter: blur(14px) saturate(180%); box-shadow: var(--lg-inner-top), 0 4px 14px rgba(0,122,255,0.15), 0 1px 3px rgba(0,0,0,0.06); border: 0.5px solid rgba(255,255,255,0.45); pointer-events: none; will-change: transform; z-index: 0; }
+  .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 5px 2px; border: none; background: transparent; color: var(--a-tertiary); cursor: pointer; transition: transform 0.28s var(--a-spring), color 0.2s ease; -webkit-tap-highlight-color: transparent; min-height: 48px; border-radius: 999px; position: relative; z-index: 1; }
+  .tab-item:hover { color: var(--a-tint); }
+  .tab-item:active { transform: scale(0.93); }
+  .tab-item.active { color: var(--a-tint); background: transparent; box-shadow: none; }
+  .tab-icon { display: flex; align-items: center; justify-content: center; transition: transform 0.32s var(--a-spring); }
+  .tab-item.active .tab-icon { transform: scale(1.08); filter: none; }
+  .tab-label { font-size: 10.5px; font-weight: 500; letter-spacing: 0.01em; transition: color 0.2s ease; }
+  .tab-item.active .tab-label { color: var(--a-tint); font-weight: 600; }
 </style>

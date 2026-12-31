@@ -2,15 +2,26 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>加班调休查询</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <meta name="description" content="FreeWim 加班、调休、打卡与工时查询" />
+
+    <!-- PWA / iOS Home Screen -->
+    <link rel="manifest" href="/views/overtime_leave_query/manifest.webmanifest" />
+    <meta name="theme-color" content="#F2F2F7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="FreeWim" />
+    <link rel="apple-touch-icon" href="/views/overtime_leave_query/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/views/overtime_leave_query/icons/favicon-64.png" />
     <style>
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-      html, body { height: 100%; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-      body { background: #F8FAFC; color: #1E293B; }
+      html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif; background: #F2F2F7; color: #1C1C1E; -webkit-font-smoothing: antialiased; }
+      body { background: #F2F2F7; color: #1C1C1E; }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #000000; color: #F2F2F7; }
+      }
       #app { height: 100%; }
     </style>
   </head>
