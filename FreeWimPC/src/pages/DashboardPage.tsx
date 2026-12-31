@@ -552,9 +552,9 @@ export function DashboardPage() {
           <div ref={scatterChartRef} className="h-[400px]" />
         </Card>
 
-        <Card className="p-6 dark:bg-gray-800/50 flex flex-col">
+        <Card className="p-6 dark:bg-gray-800/50 flex flex-col min-w-0 overflow-hidden">
           <h3 className="text-xl font-bold mb-4 dark:text-white">近一年工时热力图</h3>
-          <div className="flex-1 flex items-center justify-center">
+          <div className="flex-1 flex items-center justify-center min-w-0 w-full py-3">
             <GitHubCalendar
               data={data.punchHeatmap.map(([date, count]) => ({ date, count }))}
               colors={["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]}
@@ -564,7 +564,9 @@ export function DashboardPage() {
           <div className="mt-4 justify-center flex gap-1.5 text-xs items-center">
             <span className="text-gray-500 dark:text-gray-400">少</span>
             {["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"].map((color, index) => (
-              <div key={index} className="w-3 h-3 rounded-sm" style={{ backgroundColor: color }} />
+              index === 0
+                ? <div key={index} className="w-3 h-3 rounded-[3px] bg-[#ebedf0] dark:bg-white/10" />
+                : <div key={index} className="w-3 h-3 rounded-[3px]" style={{ backgroundColor: color }} />
             ))}
             <span className="text-gray-500 dark:text-gray-400">多</span>
           </div>
